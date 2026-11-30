@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "dict": {
+    "file": "../assets/dict.bin.gz",
+    "bytes": 1795342,
+    "sha256": "1e317bc0259a044a39365164c670349d406905c93679178e41350b3fd9356f0c",
+    "raw_bytes": 3013752,
+    "raw_sha256": "b7bb311bd99d5a67e24ccd4c40e927f8bf4e13dc79ed786c7b67c865f6dc73ac",
+    "entries": 135000
+  },
+  "voices": [
+    {
+      "id": "man2",
+      "label": "man2（男声）",
+      "icon": "man",
+      "run": "voice-v5-man2pf-20261129",
+      "model": {
+        "file": "../assets/model-man2.bin",
+        "bytes": 1671600,
+        "sha256": "b22914957fdb301808b349c1cbda57db85e844a1e7af47b144a1d4540700fabf"
+      },
+      "userdict": {
+        "file": "../assets/user.bin",
+        "bytes": 437377,
+        "sha256": "ba04d4144fc9230a5492bbad416c78447a965aa274c2055356a6b5fc5d45f1dc"
+      },
+      "reference": {
+        "file": "../assets/ref-man2.wav",
+        "bytes": 649004,
+        "sha256": "a56079e6e2bb5232085e4f0511205996fd2f3a630b5608bd1ce75a95c30854bf"
+      },
+      "irodori": {
+        "file": "../assets/irodori-man2.wav",
+        "bytes": 275500,
+        "sha256": "181db0687b51fd734878fdd36fdfcc4845971b545d0f730e7bbdbf76c7b3164e",
+        "text": "ミリェノヴィッチが企画した、街のどこからでもワイファイを使えるサービスが始まる。"
+      },
+      "gain": 1.0,
+      "f0sd": 0.0
+    },
+    {
+      "id": "female2",
+      "label": "female2（女声）",
+      "icon": "woman",
+      "run": "voice-v5-female2pf-20261129",
+      "model": {
+        "file": "../assets/model-female2.bin",
+        "bytes": 1671600,
+        "sha256": "0238bd927743d8fb88491840ab92914c0c7373cdeb32f9b8075b1439874214d2"
+      },
+      "userdict": {
+        "file": "../assets/user.bin",
+        "bytes": 437377,
+        "sha256": "ba04d4144fc9230a5492bbad416c78447a965aa274c2055356a6b5fc5d45f1dc"
+      },
+      "reference": {
+        "file": "../assets/ref-female2.wav",
+        "bytes": 985964,
+        "sha256": "fa8fe1d8b6cbc7a6baca0f0927b5c96db6665b1c77513fbeeeb05ae2a201e607"
+      },
+      "irodori": {
+        "file": "../assets/irodori-female2.wav",
+        "bytes": 312364,
+        "sha256": "fe42d78cb787de2df9652e068f43aff6ed07d9cbf0164fd69fd3c49f02f34727",
+        "text": "ミリェノヴィッチが企画した、街のどこからでもワイファイを使えるサービスが始まる。"
+      },
+      "gain": 1.0,
+      "f0sd": 0.0
+    }
+  ]
+}

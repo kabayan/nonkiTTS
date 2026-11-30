@@ -1,0 +1,33 @@
+// Verify all firmware bytes and target regions before any device write.
+export async function loadFirmware(voice, progress = () => {}) {
+  const base = new URL('./', import.meta.url);
+  const response = await fetch(new URL('firmware.json', base), { cache: 'no-cache' });
+  if (!response.ok) throw new Error('配布情報を取得できませんでした。');
+  const manifest = await response.json(), selected = manifest.voices[voice];
+  if (!selected || manifest.chip !== 'ESP32-S3' || manifest.flashBytes !== 8388608) throw new Error('配布情報が対応する機種と一致しません。');
+  const files = []; let end = 0;
+  for (const record of selected.files) {
+    const url = new URL(record.file, base);
+    if (url.origin !== base.origin) throw new Error('配布ファイルの取得先が不正です。');
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(record.label + ' を取得できませんでした。');
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length !== record.bytes || await sha256(bytes) !== record.sha256) throw new Error(record.label + ' の照合に失敗しました。ページを再読み込みしてください。');
+    if (!Number.isSafeInteger(record.address) || record.address < end || record.address % 4096 || record.address + bytes.length > manifest.flashBytes) throw new Error('書き込み領域が不正です。');
+    end = record.address + bytes.length;
+    files.push({ ...record, bytes });
+    progress(files.length, selected.files.length);
+  }
+  const addresses = files.map(f => f.address);
+  if (addresses.join(',') !== [0, 0x8000, 0x10000, 0x310000, 0x5f0000].join(',')) throw new Error('必要なファイルがそろっていません。');
+  if (files[2].bytes.length > 0x300000 || files[3].bytes.length > 0x2e0000 || files[4].bytes.length > 0x80000) throw new Error('配布ファイルが区画に収まりません。');
+  return { voice, label: selected.label, version: manifest.version, files, flashBytes: manifest.flashBytes };
+}
+export async function sha256(bytes) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), x => x.toString(16).padStart(2, '0')).join('');
+}
+export function binaryString(bytes) {
+  let value = '';
+  for (let i = 0; i < bytes.length; i += 8192) value += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return value;
+}

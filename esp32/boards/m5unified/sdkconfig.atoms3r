@@ -1,0 +1,26 @@
+# M5Stack AtomS3R（ESP32-S3-PICO-1 N8R8: 8 MB flash / 8 MB **Octal** PSRAM）
+# + Atomic Voice Base（ES8311。-DNONKI_M5_ATOMIC_ECHO=1 で M5Unified の atomic_echo を有効にする）。
+#
+# 使い方:
+#   idf.py -B build_atoms3r -DSDKCONFIG=build_atoms3r/sdkconfig \
+#     -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.atoms3r" \
+#     -DNONKI_M5_ATOMIC_ECHO=1 -DNONKI_MODEL_BLOB=<int8 blob> build
+#
+# ⚠️ **PSRAM は Octal。** 実機（MAC b4:3a:45:bc:d5:8c）で Quad は
+#    `quad_psram: PSRAM ID read error: 0x00ffffff` → `Failed to init external RAM!` で abort し、
+#    Octal で `Found 8MB PSRAM device, Speed: 80MHz` + メモリテスト OK になった（2026-10-11）。
+#    CoreS3 は Quad（sdkconfig.cores3）。**混同するとブートループする。**
+# ⚠️ **CONFIG_ESPTOOLPY_FLASHSIZE を必ず宣言する**（書き忘れるとブートループ。M-106 §13）。
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="8MB"
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_atoms3r.csv"
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_SPIRAM_MODE_OCT=y
+# AtomS3R にも USB-UART ブリッジは無い。native USB でないとログも入力も出ない
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y

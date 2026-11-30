@@ -1,0 +1,12 @@
+# nonkiTTS / AtomS3R + Atomic Voice Base のパーティション表（8 MB flash・辞書なし）
+#
+# flash: 8MB   ← ⚠️ **推定しない。** scripts/check_partitions.py がこれを読む
+# app-min: 2200000   ← G87（幅512）の blob 1,408,960 B を .rodata に埋めた app（約 2.1 MB）が入ること
+#
+# ⚠️ `model` 行は無い（重みは app の .rodata。-DNONKI_MODEL_RODATA=1 は CMakeLists が立てる）。
+# ⚠️ 辞書も無い（かな構成のみ）。漢字構成は partitions_8mb.csv。
+#
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  0x300000,

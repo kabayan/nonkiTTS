@@ -1,0 +1,88 @@
+{
+  "version": "v5-20261130-01",
+  "chip": "ESP32-S3",
+  "flashBytes": 8388608,
+  "deviceName": "nonkitts-v5",
+  "voices": {
+    "man2": {
+      "label": "男声（man2）",
+      "files": [
+        {
+          "address": 0,
+          "file": "firmware/man2/bootloader.bin",
+          "label": "ブートローダー",
+          "bytes": 22368,
+          "sha256": "ec9c5ed8945983690945bf2291c201d4cc7593fbf847636ff83269bac09794c8"
+        },
+        {
+          "address": 32768,
+          "file": "firmware/man2/partition-table.bin",
+          "label": "区画表",
+          "bytes": 3072,
+          "sha256": "3fc400133416f65d6ec2ef49eef062802a3f8656f9f567eab95afe5cc3de7f46"
+        },
+        {
+          "address": 65536,
+          "file": "firmware/man2/nonkitts_m5.bin",
+          "label": "ファームウェア",
+          "bytes": 2856064,
+          "sha256": "4ba1c63b44272acf3032dc74746c4c1c1166e1dc364a93d4e498ad7a33e7ea5c"
+        },
+        {
+          "address": 3211264,
+          "file": "../assets/dict.bin",
+          "label": "辞書",
+          "bytes": 3013752,
+          "sha256": "b7bb311bd99d5a67e24ccd4c40e927f8bf4e13dc79ed786c7b67c865f6dc73ac"
+        },
+        {
+          "address": 6225920,
+          "file": "../assets/user-image.bin",
+          "label": "ユーザー辞書",
+          "bytes": 437441,
+          "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
+        }
+      ]
+    },
+    "female2": {
+      "label": "女声（female2）",
+      "files": [
+        {
+          "address": 0,
+          "file": "firmware/female2/bootloader.bin",
+          "label": "ブートローダー",
+          "bytes": 22368,
+          "sha256": "ec0d5e003599310fe439a55bda2409eadd87c5b775f8b941fe3efb0448ac9a73"
+        },
+        {
+          "address": 32768,
+          "file": "firmware/female2/partition-table.bin",
+          "label": "区画表",
+          "bytes": 3072,
+          "sha256": "3fc400133416f65d6ec2ef49eef062802a3f8656f9f567eab95afe5cc3de7f46"
+        },
+        {
+          "address": 65536,
+          "file": "firmware/female2/nonkitts_m5.bin",
+          "label": "ファームウェア",
+          "bytes": 2856064,
+          "sha256": "351c23267c0d0f7c87726fe8716f1fc93523f876bf2d7723daacac5f11655654"
+        },
+        {
+          "address": 3211264,
+          "file": "../assets/dict.bin",
+          "label": "辞書",
+          "bytes": 3013752,
+          "sha256": "b7bb311bd99d5a67e24ccd4c40e927f8bf4e13dc79ed786c7b67c865f6dc73ac"
+        },
+        {
+          "address": 6225920,
+          "file": "../assets/user-image.bin",
+          "label": "ユーザー辞書",
+          "bytes": 437441,
+          "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
+        }
+      ]
+    }
+  }
+}

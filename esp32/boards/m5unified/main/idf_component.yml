@@ -1,0 +1,15 @@
+## M5Stack の内蔵アンプ（CoreS3: AW88298 / Core2: NS4168 / Basic: 内蔵 DAC）を
+## 板を判別せずに鳴らすために M5Unified を使う。M5GFX も引き込まれる（画面）。
+##
+## ⚠️ M5Unified は C++。nonki_audio_m5.cpp / nonki_ui_m5.cpp から使う。
+##    本家の main.c / nonki_console.c / nonki_pcm.c は C のまま（API は extern "C"）。
+## ⚠️ 初回ビルドで ESP-IDF Component Registry から取る（ネットワークが要る）。
+##    版は下で固定（M5Unified 0.2.25 / M5GFX 0.2.32。2026-10-11 に AtomS3R + Atomic Voice Base の実機で使った版）。
+##    ⚠️ dependencies.lock は .gitignore（esp32/boards/*/dependencies.lock）なので、固定は版の明示で行う。
+dependencies:
+  idf:
+    version: ">=5.0"
+  m5stack/m5unified:
+    version: "0.2.25"   # 実機で使った版に固定（2026-10-11）。atomic_echo は 0.2.25 の M5Unified.inl にある
+  m5stack/m5gfx:
+    version: "0.2.32"   # 0.2.25 が引き込む版に固定

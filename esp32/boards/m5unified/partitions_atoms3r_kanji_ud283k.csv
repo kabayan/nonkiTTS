@@ -1,0 +1,15 @@
+# nonkiTTS / AtomS3R + Atomic Voice Base の漢字対応版 + ユーザー辞書（案 c。DLS-351。8 MB flash・283,027 entries 辞書）
+#
+# flash: 8MB   ← ⚠️ **推定しない。** scripts/check_partitions.py がこれを読む
+# app-min: 2457760   ← 実測（案 c・予測器 int8・blob 込み。DLS-350）。余りは factory 0x280000 = 2,621,440 B との差 = 163,680 B
+# dict-blob: .workflows/model-builder/dict-m128-20261112/dict_F128k_283027.bin   ← 5,635,487 B（枠 0x560000 = 5,636,096 B）
+#
+# partitions_atoms3r_kanji_ud.csv（factory 0x380000 / dict 4 MB 版）から、app の余りを辞書に回した表。
+# userdict は 8 MB の終わりのまま（0x7F0000）。⚠️ 表が変わるので、既に焼いた板は全体を焼き直す。
+#
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  0x280000,
+dict,     data, 0x41,    0x290000, 0x560000,
+userdict, data, 0x42,    0x7F0000, 0x10000,

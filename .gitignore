@@ -1,0 +1,11 @@
+dist/
+js/build/
+esp32/.build/
+esp32/boards/*/build*/
+esp32/boards/*/managed_components/
+esp32/boards/*/dependencies.lock
+esp32/boards/*/sdkconfig
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

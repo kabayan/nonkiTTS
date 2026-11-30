@@ -1,0 +1,757 @@
+{
+  "files": {
+    ".github/workflows/pages.yml": {
+      "bytes": 669,
+      "sha256": "f107c1cf6ccf66d3da195128c82c0bffb64bfdbaf0117c90b1f488028f78dd41"
+    },
+    ".gitignore": {
+      "bytes": 182,
+      "sha256": "1be50ba8d44511b0468d3810d74ee722eb8f6bd5e6c4f37e4004a0549c042217"
+    },
+    "LICENSE": {
+      "bytes": 1156,
+      "sha256": "d31a44801606c10cb35ecdbecd86194c49c989730867157f383ce713c3a2dd88"
+    },
+    "NOTICE.md": {
+      "bytes": 5574,
+      "sha256": "e676194c1f36931e76f68f60802528a61c9d59ec6ddc8c795fd4c2dde914f572"
+    },
+    "README.md": {
+      "bytes": 3367,
+      "sha256": "5987c1e19b5e3d522a51312e84618aba8519f00ef708a59fccafb0838f5eb869"
+    },
+    "assets/dict.bin": {
+      "bytes": 3013752,
+      "sha256": "b7bb311bd99d5a67e24ccd4c40e927f8bf4e13dc79ed786c7b67c865f6dc73ac"
+    },
+    "assets/dict.bin.gz": {
+      "bytes": 1795342,
+      "sha256": "1e317bc0259a044a39365164c670349d406905c93679178e41350b3fd9356f0c"
+    },
+    "assets/irodori-female2.wav": {
+      "bytes": 312364,
+      "sha256": "fe42d78cb787de2df9652e068f43aff6ed07d9cbf0164fd69fd3c49f02f34727"
+    },
+    "assets/irodori-man2.wav": {
+      "bytes": 275500,
+      "sha256": "181db0687b51fd734878fdd36fdfcc4845971b545d0f730e7bbdbf76c7b3164e"
+    },
+    "assets/model-female2.bin": {
+      "bytes": 1671600,
+      "sha256": "0238bd927743d8fb88491840ab92914c0c7373cdeb32f9b8075b1439874214d2"
+    },
+    "assets/model-man2.bin": {
+      "bytes": 1671600,
+      "sha256": "b22914957fdb301808b349c1cbda57db85e844a1e7af47b144a1d4540700fabf"
+    },
+    "assets/ref-female2.wav": {
+      "bytes": 985964,
+      "sha256": "fa8fe1d8b6cbc7a6baca0f0927b5c96db6665b1c77513fbeeeb05ae2a201e607"
+    },
+    "assets/ref-man2.wav": {
+      "bytes": 649004,
+      "sha256": "a56079e6e2bb5232085e4f0511205996fd2f3a630b5608bd1ce75a95c30854bf"
+    },
+    "assets/user-image.bin": {
+      "bytes": 437441,
+      "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
+    },
+    "assets/user.bin": {
+      "bytes": 437377,
+      "sha256": "ba04d4144fc9230a5492bbad416c78447a965aa274c2055356a6b5fc5d45f1dc"
+    },
+    "csrc/accent.c": {
+      "bytes": 6924,
+      "sha256": "ca65d8109d244528bceae1e03f90cc1696375a4feca139f2084101c7ff6cc860"
+    },
+    "csrc/accent.h": {
+      "bytes": 1841,
+      "sha256": "0bb4b69409991ff7d2798d003dc9df17a990e4b534b32aa42126c0d1d9ab8b55"
+    },
+    "csrc/dan_table.h": {
+      "bytes": 1978,
+      "sha256": "3093400f8e7e8493d99123e3bc7c424aad405b6f48497290b17bdc1d69355696"
+    },
+    "csrc/erf_table.h": {
+      "bytes": 5345,
+      "sha256": "6a7686932e55146f30b197fa2be147400ee133dbe2da8dd0abfc2ac86f1042c5"
+    },
+    "csrc/exc_sin_table.h": {
+      "bytes": 31488,
+      "sha256": "5fa4758c2436f9d84630b802b545fe8dc45af365a39aa3eda5f003809345b564"
+    },
+    "csrc/fft.c": {
+      "bytes": 65864,
+      "sha256": "7a032960fd6ead98b85caebe972d8edaec5306c0d94ef300483d056abd77f556"
+    },
+    "csrc/fft.h": {
+      "bytes": 1569,
+      "sha256": "580aa8e2d1f68ce4d1bcf41084a0427200ed6dd4f719c2407002439374c6ff34"
+    },
+    "csrc/g2p.c": {
+      "bytes": 17761,
+      "sha256": "9b980e8a794c5f54380cd37e86a98279de9776a1ba0609d59829941d0bda1ea1"
+    },
+    "csrc/g2p.h": {
+      "bytes": 10375,
+      "sha256": "710464fda5336bbb260177ab609b452f415840c9fbaf78f2f020e4fe6bd3219a"
+    },
+    "csrc/g2p_table.h": {
+      "bytes": 13808,
+      "sha256": "ef6426b5947d5349cc8977b36766decf27b7dde5bc78a99f4731bf7fb1d0ffab"
+    },
+    "csrc/jdict.c": {
+      "bytes": 73466,
+      "sha256": "9acd32aaf5370a89e2fe54d62138bbea9fb79e79a17542fd41f1eb7f30f3b8e2"
+    },
+    "csrc/jdict.h": {
+      "bytes": 15521,
+      "sha256": "62b1b45eafec783fd214d87a442ce9ca14d086a9fd97179b78a5f80311528637"
+    },
+    "csrc/label_ids.c": {
+      "bytes": 14628,
+      "sha256": "b23d484b1b8d2e7df9a9d1599df350a0ad091e238750d5fcecf2d4a887fa8cbe"
+    },
+    "csrc/label_ids.h": {
+      "bytes": 4661,
+      "sha256": "97a9674d66be2478b60736797dab7f67ab3d18175471bb259d4e440dd4682a0d"
+    },
+    "csrc/line.c": {
+      "bytes": 4023,
+      "sha256": "dc3422a9a574a3c52bf6ab65e4696598b4d1aa115aeedb3e150218039b7ab44e"
+    },
+    "csrc/line.h": {
+      "bytes": 4230,
+      "sha256": "d753c5c27717887046b20941cc62fa9bd8800d4a08829912ffeb0643110746af"
+    },
+    "csrc/mora_f0.c": {
+      "bytes": 11819,
+      "sha256": "1072eb95c5e2a282de71b06c414af68d61907d0211b54d7167de8631bcbea6aa"
+    },
+    "csrc/mora_f0.h": {
+      "bytes": 7472,
+      "sha256": "cbfd672f5e2d4966ce7c617a710f7a859ee7bd42cf8de533125ce6581a30ac88"
+    },
+    "csrc/mora_table.h": {
+      "bytes": 2424,
+      "sha256": "45067a270ec8b51eb8f0fa17026112066574919dc5fef2665a12cfa5fbfb72da"
+    },
+    "csrc/njd_rules.c": {
+      "bytes": 10155,
+      "sha256": "8beb2ac425b3df8b62b8196ab571dfe5ec04fd395995355322b1f4f9d7ad23ce"
+    },
+    "csrc/njd_rules.h": {
+      "bytes": 1859,
+      "sha256": "e79f703228c259137d8fd184a127f97415f718ca5a38f7e659d0bf4a61a3bdaf"
+    },
+    "csrc/nonki_prof.h": {
+      "bytes": 6664,
+      "sha256": "85ed39cc21007e8511630703d4caf476d0124cf21cb1223c338ed9c47b56748b"
+    },
+    "csrc/nonkitts.c": {
+      "bytes": 61970,
+      "sha256": "ac2a4b2006bac9816d2d248e7bbd7303faf18846632770b417d312e6333f1167"
+    },
+    "csrc/nonkitts.h": {
+      "bytes": 12489,
+      "sha256": "b4f170de78ccc7f2adf289338023edb7ce121f9e8d7bde4020dffb06b3ed578e"
+    },
+    "csrc/nonkitts_int8.c": {
+      "bytes": 50463,
+      "sha256": "a255d6d8977b454523d3bd6e52f96ac5f14ae42121cb8871a1d1239377b82981"
+    },
+    "csrc/nonkitts_int8.h": {
+      "bytes": 14760,
+      "sha256": "a144fbc10ddc34261353b5f135c7124b10f87d82664c0be31fcf2a34a808c951"
+    },
+    "csrc/nonkitts_internal.h": {
+      "bytes": 18465,
+      "sha256": "114c0d8b393863c5ba506058f9fe116c149102b1612d6f726d9856cdba499263"
+    },
+    "csrc/nonkitts_stream.c": {
+      "bytes": 112612,
+      "sha256": "738ec47924eff37ec7a2c8dd02e2103a6e3075aca8cd461e1900c8d54cddcab8"
+    },
+    "csrc/nonkitts_stream.h": {
+      "bytes": 16516,
+      "sha256": "b0315ec7f36f14ffa52fe8797342cf5a03b0b6e0e78df3f3182212cf5fc8175e"
+    },
+    "csrc/oj_heap_psram.h": {
+      "bytes": 2095,
+      "sha256": "2b02d308a466aba63bdf207b806449f9f3fcb11475a3542ac411b4138087e928"
+    },
+    "csrc/openjtalk/COPYING": {
+      "bytes": 2808,
+      "sha256": "14f380a0db8dce139fdcfb731d21e993a31a00b68907515d1c54a5f356241343"
+    },
+    "csrc/openjtalk/PROVENANCE.md": {
+      "bytes": 2743,
+      "sha256": "8177dde5e9dfeb6707b4afd935fff93a82a8f540359d561fee51bc4c003145bc"
+    },
+    "csrc/openjtalk/jpcommon.c": {
+      "bytes": 7116,
+      "sha256": "53ffde7094374b554a92e9b06a486b0f7a8e9edce3f04913d745c00d48d6d72d"
+    },
+    "csrc/openjtalk/jpcommon.h": {
+      "bytes": 8912,
+      "sha256": "7d4c177480e4c177484d23656285ec7a0edddbcfdc03a7e542f34533bd41f1a9"
+    },
+    "csrc/openjtalk/jpcommon_label.c": {
+      "bytes": 57415,
+      "sha256": "57b2dbcda6e77c069c7c4847f8ec8c541ff542c2368aeb15ec9c08371a62f67b"
+    },
+    "csrc/openjtalk/jpcommon_node.c": {
+      "bytes": 6461,
+      "sha256": "07d2de43d0fec1218fbc49c1aba755c8284d3ffdb69ba6e2eb16ea1e68f06035"
+    },
+    "csrc/openjtalk/jpcommon_rule_utf_8.h": {
+      "bytes": 9187,
+      "sha256": "8dff44ad0da415d198c890d015c2faada687368d9e3b2b79adc2e94e3352e2dc"
+    },
+    "csrc/openjtalk/mecab2njd.c": {
+      "bytes": 3879,
+      "sha256": "2cb9319c4634372082d49c7b8d078fb964ce054653179bd35ced98ec7966cc64"
+    },
+    "csrc/openjtalk/mecab2njd.h": {
+      "bytes": 3186,
+      "sha256": "58f9c6b39cc0069d792fecf68093d610595cfa05b80de1500b61227085f3959a"
+    },
+    "csrc/openjtalk/njd.c": {
+      "bytes": 11134,
+      "sha256": "3248590d26d362ce8fef3e8b11328b18e53057487b4f4758d4542d7238619ea0"
+    },
+    "csrc/openjtalk/njd.h": {
+      "bytes": 6456,
+      "sha256": "ba5d5e8a8ef7fced21ff5537bbc3c8a6210f18712d42c91ac91af545dd808cb3"
+    },
+    "csrc/openjtalk/njd2jpcommon.c": {
+      "bytes": 7236,
+      "sha256": "aae3fc0df156a4c269903419dbe4f8a3b7a641ed0d64776acdaba5928ac74874"
+    },
+    "csrc/openjtalk/njd2jpcommon.h": {
+      "bytes": 3211,
+      "sha256": "71030877a95edbd3b5db57f87bfbea0c02887156684b98b2fa9b0f8f12fd775a"
+    },
+    "csrc/openjtalk/njd2jpcommon_rule_utf_8.h": {
+      "bytes": 10940,
+      "sha256": "80495dae015486985b3a84fde857388cb659ef9785f46bc4e39f7bd747c235f9"
+    },
+    "csrc/openjtalk/njd_node.c": {
+      "bytes": 23092,
+      "sha256": "df36fecbcbbe0c6edbe765f12e18649b9dff7f1f7ae91300c9bd8f5a621cee0e"
+    },
+    "csrc/openjtalk/njd_set_accent_phrase.c": {
+      "bytes": 14256,
+      "sha256": "3018de51a63ab71caa231846014e091f377334d0d034c7f27dda2919b58da57a"
+    },
+    "csrc/openjtalk/njd_set_accent_phrase.h": {
+      "bytes": 3280,
+      "sha256": "88cf2dd47c0fbd395273082658c04baf54deb15505407337668368920daada70"
+    },
+    "csrc/openjtalk/njd_set_accent_phrase_rule_utf_8.h": {
+      "bytes": 6751,
+      "sha256": "307a2aadc54b7ce27523de36d22f8e276a6bd1c259ca74ac00960fb4dcc04aab"
+    },
+    "csrc/openjtalk/njd_set_accent_type.c": {
+      "bytes": 14499,
+      "sha256": "f752cab04fbb8c70bfc9d8103b012b3310e40cd307544feb7e8171581b49452e"
+    },
+    "csrc/openjtalk/njd_set_accent_type.h": {
+      "bytes": 3260,
+      "sha256": "45735d1519c8cff0be427beee8c9d32ce5727fa6b2c14f468224b2b28415b9d6"
+    },
+    "csrc/openjtalk/njd_set_accent_type_rule_utf_8.h": {
+      "bytes": 3999,
+      "sha256": "0acc070cd6d5d623a42447ecfca0991ed13b13bfa938f16f20a5936c4e951ca3"
+    },
+    "csrc/openjtalk/njd_set_digit.c": {
+      "bytes": 33130,
+      "sha256": "70a0a4e1537c2772d30c9605d395f0db73249e87506d0c30559e1e4dd6e557c6"
+    },
+    "csrc/openjtalk/njd_set_digit.h": {
+      "bytes": 3200,
+      "sha256": "1b85cf65f2769435f516c240c29be58971b30afdeec3bb949da572ba95da1612"
+    },
+    "csrc/openjtalk/njd_set_digit_rule_utf_8.h": {
+      "bytes": 22433,
+      "sha256": "b176ec4d0e28ae06ce927756a371dc39c7466be429e48bc39e8d07944b63f9c9"
+    },
+    "csrc/openjtalk/njd_set_long_vowel.c": {
+      "bytes": 6494,
+      "sha256": "144653fefbbd161e8b64aa5e1315196142b599a07acd72db760b42a2970cd3e7"
+    },
+    "csrc/openjtalk/njd_set_long_vowel.h": {
+      "bytes": 3250,
+      "sha256": "f85121e04912b0d432e60b5bd5c2de74dd3c0a2aac32167f3206f26b3d65456f"
+    },
+    "csrc/openjtalk/njd_set_long_vowel_rule_utf_8.h": {
+      "bytes": 4058,
+      "sha256": "fcb69732c89c7b4096a036aa5d2936b6c83c5b4c3675af673e781665f727c498"
+    },
+    "csrc/openjtalk/njd_set_pronunciation.c": {
+      "bytes": 10064,
+      "sha256": "8006dcf7e387bbe743fd5bf27f93264923561d2e2a33fc4606c1438dc02b2ba7"
+    },
+    "csrc/openjtalk/njd_set_pronunciation.h": {
+      "bytes": 3280,
+      "sha256": "95de9c298ed2458ffdb557043d54cc069868fbcce8af5684785ab97841b25d37"
+    },
+    "csrc/openjtalk/njd_set_pronunciation_rule_utf_8.h": {
+      "bytes": 14361,
+      "sha256": "7461207df347f2d21343b252f0d5ee534088ad22df0c1b0b7a8d976457984d8a"
+    },
+    "csrc/openjtalk/njd_set_unvoiced_vowel.c": {
+      "bytes": 12940,
+      "sha256": "73417ac13fc86657daa44f62ce0c15bbe7be1f91ae88071f5de595a5cb0648cb"
+    },
+    "csrc/openjtalk/njd_set_unvoiced_vowel.h": {
+      "bytes": 3290,
+      "sha256": "b8d66b11ceac9c06aa4647a88ecaf88272275927226c3ac450b6654fb169b5a1"
+    },
+    "csrc/openjtalk/njd_set_unvoiced_vowel_rule_utf_8.h": {
+      "bytes": 9032,
+      "sha256": "f3edb9d9ebdb8e7eea7db33002f8ee1bd9fc87d5482a5f24259431ea0193da68"
+    },
+    "csrc/openjtalk/text2mecab.c": {
+      "bytes": 5838,
+      "sha256": "ac3988721106b9fd193a0967fb64b9104c9b2690ac743eb703a69fb42369bc3d"
+    },
+    "csrc/openjtalk/text2mecab.h": {
+      "bytes": 3385,
+      "sha256": "8e3b04a4a84802095e5e453d1d9efe11574b99ffce08f1c85034e8319913cdc5"
+    },
+    "csrc/openjtalk/text2mecab_rule_utf_8.h": {
+      "bytes": 6731,
+      "sha256": "b20273e469444e3e3c884e288c0af7e1d7a35264ea09af42149b69ef6c90d6ad"
+    },
+    "csrc/pred_feats.c": {
+      "bytes": 4672,
+      "sha256": "015022eeca014eb8e3898a88c945a57e79107c5d31945fe2b8699f7f18b4bec0"
+    },
+    "csrc/pred_feats.h": {
+      "bytes": 3122,
+      "sha256": "22522f17193185a45cb314da314dec71de6d5a42a4e2f7e86638301f0ec51bd3"
+    },
+    "csrc/token_table.h": {
+      "bytes": 1915,
+      "sha256": "034cfedb9ed869131b7aa1324fcf66c71c92bb032c10cfd6474a3112259533df"
+    },
+    "esp32/README.md": {
+      "bytes": 4385,
+      "sha256": "e85af8c63061c12e58393acac487ec3ea2d69ed2c4d0837f75136123c8ef1684"
+    },
+    "esp32/bluetooth.js": {
+      "bytes": 4481,
+      "sha256": "231f966b0a82b20b5b37ec71baa436977c98eafaba05262ed37def7360a120c7"
+    },
+    "esp32/boards/m5unified/CMakeLists.txt": {
+      "bytes": 6885,
+      "sha256": "2ddaf073bb95bd187490d768c2a9ed80958fac63dd7286d6bda081c26ce6b8c2"
+    },
+    "esp32/boards/m5unified/main/CMakeLists.txt": {
+      "bytes": 19879,
+      "sha256": "bbf4b4e4bb53a5714fafd11f943f50f15139bc3c3bfefd7b5a2319a86788de19"
+    },
+    "esp32/boards/m5unified/main/idf_component.yml": {
+      "bytes": 1018,
+      "sha256": "3999971c63d6b38b022903a14429f4d4cbea4fc994c40d00202ff8f656ccad27"
+    },
+    "esp32/boards/m5unified/main/nonki_audio_m5.cpp": {
+      "bytes": 13992,
+      "sha256": "176e35cd8dacaa6b7408f16e01f6e340d7a0dd37828ece4fcf330d40f06f0714"
+    },
+    "esp32/boards/m5unified/main/nonki_ui_m5.cpp": {
+      "bytes": 8061,
+      "sha256": "26f51790c6c7dea52814da83b95d53360d59ba6a27dccdba7c9cecc3057e67d1"
+    },
+    "esp32/boards/m5unified/partitions.csv": {
+      "bytes": 2145,
+      "sha256": "5bec60734eeff80194cb680d4ebefd735d239b9a907bd51f1058b6b9a5521acd"
+    },
+    "esp32/boards/m5unified/partitions_atoms3r.csv": {
+      "bytes": 711,
+      "sha256": "98986afd81b68274a4f463a312f0349188da2c43cd43ff87662fbfc4282b552b"
+    },
+    "esp32/boards/m5unified/partitions_atoms3r_kanji.csv": {
+      "bytes": 1368,
+      "sha256": "7a5aa7d64c42c10d5c7bb51ee2cb7d5477d271b4293ee6d5004eb824428ad676"
+    },
+    "esp32/boards/m5unified/partitions_atoms3r_kanji_ud283k.csv": {
+      "bytes": 1047,
+      "sha256": "47da060f6b7b487bc7f8082d2cc16af64e50f806f73e81e51d3b1ea5b6ce475d"
+    },
+    "esp32/boards/m5unified/partitions_atoms3r_kanji_ud512k.csv": {
+      "bytes": 295,
+      "sha256": "8a6980aaee36565e36ffbbbe7d49870d4c9e5ff3219fb3b63c6ae00487289910"
+    },
+    "esp32/boards/m5unified/sdkconfig.atoms3r": {
+      "bytes": 1447,
+      "sha256": "aff179c7d5558f28f1dea88fffc9889071d14cfb4f49ff08f56b516909924065"
+    },
+    "esp32/boards/m5unified/sdkconfig.atoms3r_kanji": {
+      "bytes": 543,
+      "sha256": "e2df918355caa954c929de101e98b03527e02980790433bc49ce9c9b8c15b9d3"
+    },
+    "esp32/boards/m5unified/sdkconfig.atoms3r_kanji_ud283k": {
+      "bytes": 572,
+      "sha256": "3e415e0dad95f3f5e5d7b557e5e8ec1f5397ae9f259fb5a1343b774f8d40fad9"
+    },
+    "esp32/boards/m5unified/sdkconfig.atoms3r_kanji_ud512k": {
+      "bytes": 577,
+      "sha256": "05997cc079cdc27208b2e721c34e8af3d64953748d18fdb73f707d7255321a16"
+    },
+    "esp32/boards/m5unified/sdkconfig.ble": {
+      "bytes": 358,
+      "sha256": "c46374b1bd2b79c79f11ad34fb61386aae076272c6acf7329ed27d06ac0a29cd"
+    },
+    "esp32/boards/m5unified/sdkconfig.defaults": {
+      "bytes": 2532,
+      "sha256": "78be8d3dbe07b02f9176fa1fe3b6bda8c1c8f2fe2d7e13d1c9f22afce0921901"
+    },
+    "esp32/boards/m5unified/v5_messages/nonki_messages.h": {
+      "bytes": 357,
+      "sha256": "623aefec9aa3511d98b586a22bddc8f75c1f7ccd463f266fff22ea7160ecf332"
+    },
+    "esp32/build.sh": {
+      "bytes": 1529,
+      "sha256": "b79481919848c451199bfcd561892115c43e5ab5bd384709d7df9dd77ceebbe0"
+    },
+    "esp32/cmake/nonki_model_rodata.cmake": {
+      "bytes": 3556,
+      "sha256": "185d2279388a70f4f566c01c5b409e26d63c11eb75b2ae65362d6e61938179b4"
+    },
+    "esp32/components/nonkitts_core/CMakeLists.txt": {
+      "bytes": 20142,
+      "sha256": "01dad3df0cf7a0bfdc1171264b557cdcccfb514876b7b8e07d351f607a4cbd1f"
+    },
+    "esp32/components/nonkitts_core/nonki_port_esp32.h": {
+      "bytes": 1189,
+      "sha256": "010b4deeefe991dacd4c6b2d1b9f9acccc87a43312a5e0c2caaca07bf2dc8abb"
+    },
+    "esp32/components/nonkitts_core/oj_heap_psram.c": {
+      "bytes": 3001,
+      "sha256": "2d6c2f771021a39acdc89f248099d6313199496bcab33039c2f626cb44d5f968"
+    },
+    "esp32/firmware.json": {
+      "bytes": 2797,
+      "sha256": "a6a34a02dfb153e7b727f93bcea10a6eb28a38b92e370a3a43cea6a47fe711e9"
+    },
+    "esp32/firmware/female2/bootloader.bin": {
+      "bytes": 22368,
+      "sha256": "ec0d5e003599310fe439a55bda2409eadd87c5b775f8b941fe3efb0448ac9a73"
+    },
+    "esp32/firmware/female2/nonkitts_m5.bin": {
+      "bytes": 2856064,
+      "sha256": "351c23267c0d0f7c87726fe8716f1fc93523f876bf2d7723daacac5f11655654"
+    },
+    "esp32/firmware/female2/partition-table.bin": {
+      "bytes": 3072,
+      "sha256": "3fc400133416f65d6ec2ef49eef062802a3f8656f9f567eab95afe5cc3de7f46"
+    },
+    "esp32/firmware/man2/bootloader.bin": {
+      "bytes": 22368,
+      "sha256": "ec9c5ed8945983690945bf2291c201d4cc7593fbf847636ff83269bac09794c8"
+    },
+    "esp32/firmware/man2/nonkitts_m5.bin": {
+      "bytes": 2856064,
+      "sha256": "4ba1c63b44272acf3032dc74746c4c1c1166e1dc364a93d4e498ad7a33e7ea5c"
+    },
+    "esp32/firmware/man2/partition-table.bin": {
+      "bytes": 3072,
+      "sha256": "3fc400133416f65d6ec2ef49eef062802a3f8656f9f567eab95afe5cc3de7f46"
+    },
+    "esp32/flash.py": {
+      "bytes": 3081,
+      "sha256": "1b8b0dd8378c096550cf2a54bdd5133a095ae6d7b590b5d3344699b330969f5a"
+    },
+    "esp32/index.html": {
+      "bytes": 4320,
+      "sha256": "81a101e3c1b93d6c7fdb5d6cc727034b237d141f9d40424470f8cfae071b4797"
+    },
+    "esp32/install-core.js": {
+      "bytes": 2395,
+      "sha256": "a7aa35ab257eaf41359d78877c5f0d2671d79ea5e6b5d6a33c6de86efcf8e1c7"
+    },
+    "esp32/installer.css": {
+      "bytes": 1792,
+      "sha256": "e87ece8694012bf5bac8f0c277a0ec9eaa27a3ef3706e356f89caeaa8a004324"
+    },
+    "esp32/installer.js": {
+      "bytes": 5918,
+      "sha256": "0c0b7311224d4220af5af73792068e63ed0dd84a1a11e541778a57aafc119dad"
+    },
+    "esp32/licenses/GFXFF-Font-LICENSE.txt": {
+      "bytes": 1344,
+      "sha256": "3e7bede50526352926c2283e640f2823d9f9f2165d1852044c4fb1bbac283106"
+    },
+    "esp32/licenses/IPA-Font-LICENSE.txt": {
+      "bytes": 20447,
+      "sha256": "272f7f805dfafd3cd9b7c5d99f38133664caacdf5b6ae1ed059f1b051ecad3c2"
+    },
+    "esp32/licenses/LICENSE-APACHE-2.0.txt": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "esp32/licenses/LovyanGFX-LICENSE.txt": {
+      "bytes": 5952,
+      "sha256": "ec7c22d763503f016c1e743e6089042e780fbb1c118ebcc0b1eb72232e8903b3"
+    },
+    "esp32/licenses/M5GFX-LICENSE.txt": {
+      "bytes": 1064,
+      "sha256": "2076614535b2a8ea22d46dc9c5469a924e1a726e9d81a7cb2723a5e9833fe7a3"
+    },
+    "esp32/licenses/M5Unified-LICENSE.txt": {
+      "bytes": 1063,
+      "sha256": "44611d917bece311f5c8eeffce83d8bf9e9ca3f815d262f694ff4a7996af50ea"
+    },
+    "esp32/licenses/NimBLE-LICENSE.txt": {
+      "bytes": 12514,
+      "sha256": "0deb15bc7df50b1d009c644b008f92e1062909e9521328d337c5fad3a5d4921c"
+    },
+    "esp32/licenses/NimBLE-NOTICE.txt": {
+      "bytes": 321,
+      "sha256": "b838c4733a5020cd8e2bafbe70842acd8c8dc7816012965b77d10c1f4c0727f6"
+    },
+    "esp32/licenses/atob-lite-0-LICENSE.txt": {
+      "bytes": 1073,
+      "sha256": "435a6722c786b0a56fbe7387028f1d9d3f3a2d0fb615bb8fee118727c3f59b7b"
+    },
+    "esp32/licenses/esptool-js-LICENSE.txt": {
+      "bytes": 11365,
+      "sha256": "1c25f29242785d63e9adb0be7fdc137551dfbbc0756b622fcd26d9cd7de3a4f3"
+    },
+    "esp32/licenses/pako-0-LICENSE.txt": {
+      "bytes": 1104,
+      "sha256": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539"
+    },
+    "esp32/licenses/spark-md5-LICENSE.txt": {
+      "bytes": 486,
+      "sha256": "9c4214d48030b7e877ed2fd76044ea079a987c9b3f01f9b6964ba4a475a5a13d"
+    },
+    "esp32/licenses/tinycrypt-LICENSE.txt": {
+      "bytes": 3313,
+      "sha256": "b2d451fcba3577b118741d733d37ebd15bdd0b6b381e554a7345bdbfa3743108"
+    },
+    "esp32/licenses/tslib-0-LICENSE.txt": {
+      "bytes": 822,
+      "sha256": "da16ddb65f8ca390998fb99223d0112498b56b45784d00afd77ff8ce1ac4de8b"
+    },
+    "esp32/licenses/tslib-1-LICENSE.txt": {
+      "bytes": 655,
+      "sha256": "210b19e543130388c68654b7497e967119ce17145f66ab7d85688fbd70f08751"
+    },
+    "esp32/main/CMakeLists.txt": {
+      "bytes": 12862,
+      "sha256": "3fed2b9655f8210c7cad13681c8b28772b967c8db56ee257a6b99a6d5b13ba07"
+    },
+    "esp32/main/demo_ids.h": {
+      "bytes": 1574,
+      "sha256": "afed237b51e7f0fe1df90bfd82186b89409ba3ea4319ee317fb9594a5001a5f4"
+    },
+    "esp32/main/main.c": {
+      "bytes": 111149,
+      "sha256": "b94ebb4a93580f317984e704fe4916487631b7f689cc82d9a6b6237c0879a010"
+    },
+    "esp32/main/nonki_audio.h": {
+      "bytes": 4820,
+      "sha256": "63a10e697321fc599b9b1dd70f48fb96700ee585d48c3727e184d6af148d0cf9"
+    },
+    "esp32/main/nonki_ble.c": {
+      "bytes": 5650,
+      "sha256": "e286325d52864a8b7262d23231be8be2d9a18fd267757535e047abfa5595f1f5"
+    },
+    "esp32/main/nonki_ble.h": {
+      "bytes": 258,
+      "sha256": "4d6d1363a5d3596129d21b8fc7c7002b23e2057a0c084f3b9cc4ce7a16e169f8"
+    },
+    "esp32/main/nonki_button_cycle.h": {
+      "bytes": 3912,
+      "sha256": "5fc7f80514476f72bc9caebf296ec998b2aa89cf6f8b5b029f6141c4acaca822"
+    },
+    "esp32/main/nonki_console.c": {
+      "bytes": 7622,
+      "sha256": "265a6afd6159e078ede75d7c6a6ef55b3ffb89c90e28659204f8f510190711bf"
+    },
+    "esp32/main/nonki_console.h": {
+      "bytes": 3820,
+      "sha256": "3925757c553c109a75324a31dea2d0242a275b40f295d11025d377eafbbdb7a1"
+    },
+    "esp32/main/nonki_dict.c": {
+      "bytes": 20971,
+      "sha256": "1a4c02115374863c1b43af7cd239038d36a0157184de9afc3a569607ca273bf7"
+    },
+    "esp32/main/nonki_dict.h": {
+      "bytes": 1044,
+      "sha256": "a6d11b76a11ad52ede7de567f921586d9e0ef944ca15a149405e6730acf7b339"
+    },
+    "esp32/main/nonki_dualcore.c": {
+      "bytes": 4337,
+      "sha256": "4d124b16b48b26fef4a2be83690806e4648e3db81fffacb3d8e352b6251b5eaa"
+    },
+    "esp32/main/nonki_dualcore.h": {
+      "bytes": 623,
+      "sha256": "6ff4e6aac4454a13ec4ba5d4674df9b6449221e02be1ed387cf6e94170163b9d"
+    },
+    "esp32/main/nonki_f0shape.h": {
+      "bytes": 3842,
+      "sha256": "d1fde4234a26f87e0b4f30205b878deed973e574c45f84b97361026f9551e814"
+    },
+    "esp32/main/nonki_f0store.c": {
+      "bytes": 2559,
+      "sha256": "b8101c37beb05244ee0aa1ffa1ab935713a3816dc5b0a9c085cf8acb84788367"
+    },
+    "esp32/main/nonki_f0store.h": {
+      "bytes": 1327,
+      "sha256": "d04ec345e3a5ada2e97a76c87776c7527be81a8491b3b2826f6155dc58bcbc8b"
+    },
+    "esp32/main/nonki_i2s.c": {
+      "bytes": 10347,
+      "sha256": "2939ee00222c38bcf2df0fd56fa766ecb05905becda663ff51e3fd34d1b7b3a3"
+    },
+    "esp32/main/nonki_kanji.c": {
+      "bytes": 23012,
+      "sha256": "f67b5f2383c4a6358879395c0e247b6b8f7dc040a0bb085f7c87a151a98e93f1"
+    },
+    "esp32/main/nonki_kanji.h": {
+      "bytes": 14338,
+      "sha256": "bb98c255b5d7e375d5a5e60277ba202ae2449ecdcfb8a21b03ef20b65877530b"
+    },
+    "esp32/main/nonki_model.c": {
+      "bytes": 2324,
+      "sha256": "e34892b435b21b2c1f022ce2ebf00c6d7dd6f98ca77ba078ac9ad81524a580e3"
+    },
+    "esp32/main/nonki_model.h": {
+      "bytes": 1650,
+      "sha256": "23c319c505f8ecbdad3999ede333e652c19c578d2a238548e978258b85b024d2"
+    },
+    "esp32/main/nonki_model_rodata.c": {
+      "bytes": 9865,
+      "sha256": "473e32862732939b440ef259c2fca62f4bcba41f317dc559b40cd663160edaaa"
+    },
+    "esp32/main/nonki_pcm.c": {
+      "bytes": 3126,
+      "sha256": "c6f29fcfd7102d0abdb9544b14c86542ab67748bf20512ab539c46042a1dc524"
+    },
+    "esp32/main/nonki_pcm.h": {
+      "bytes": 3964,
+      "sha256": "eb0e20da853c4e31d1a2cdbe93de92a50afd81f2f354392fdf7d2209f85f1904"
+    },
+    "esp32/main/nonki_speed.h": {
+      "bytes": 2042,
+      "sha256": "2dfde60bad775919e125cec465f5e341b0583dc82ca47c25b738c30d2cfc1afe"
+    },
+    "esp32/main/nonki_ui.h": {
+      "bytes": 1735,
+      "sha256": "a047ba65bd5c25b33bfa1b6e04a8bdb889a6268f71fadf3ba4b0baba47f747b5"
+    },
+    "esp32/main/nonki_ui_null.c": {
+      "bytes": 551,
+      "sha256": "8bee302d59fac732501f989e03c784d4b5a821610cc03cbe6515e10daab46fa7"
+    },
+    "esp32/main/nonki_voicectl.h": {
+      "bytes": 2884,
+      "sha256": "1aab2ac99c260462c93c39d60dc4fac9902ac30d11e24b715bed92aeeb46858f"
+    },
+    "esp32/vendor/esptool-js.js": {
+      "bytes": 178780,
+      "sha256": "747424b0def7d444b6c3f66aed1c37a3e8a46373ae83dfc5fa5636abb33ee586"
+    },
+    "esp32/vendor/spark-md5.min.js": {
+      "bytes": 10166,
+      "sha256": "d80e84c820cc5587a0ba3c8a20652099ea3fa7fc43944e812e56d449c1d9f1c9"
+    },
+    "index.html": {
+      "bytes": 1887,
+      "sha256": "fbc41c73487bf202a3c36f37294d307f63d75ac83d97a4483c302d81b3caf722"
+    },
+    "js/LICENSE.txt": {
+      "bytes": 1238,
+      "sha256": "48ca9418be3aa2e1b5457f8dae47831e2c6fe66f509d26e13d24f9b3e5ec16ad"
+    },
+    "js/NOTICE-dictionary.txt": {
+      "bytes": 5865,
+      "sha256": "f4eca42ebd930e2c6e57fca58319d989bebcd1510cb7714b149c50f5425135ea"
+    },
+    "js/NOTICE-openjtalk.txt": {
+      "bytes": 2808,
+      "sha256": "14f380a0db8dce139fdcfb731d21e993a31a00b68907515d1c54a5f356241343"
+    },
+    "js/NOTICE.txt": {
+      "bytes": 4083,
+      "sha256": "4857d95bb605f92189abf9eaa8fd8c8234974295e1eb92484f099f7102d1fac6"
+    },
+    "js/README.md": {
+      "bytes": 2271,
+      "sha256": "a01ebf9d38eab3d2a11aef2327cc7f0f6b13b2c5f5d865066f078b103b1e811f"
+    },
+    "js/build.sh": {
+      "bytes": 2847,
+      "sha256": "e45e1f5b1b0fcbcc1cbb06bb7a1d4f2d4a7c49872807daf7ecec29f152b051b2"
+    },
+    "js/embed.html": {
+      "bytes": 630,
+      "sha256": "c0a90d71ef49bffef352c6bfd12deea72bf9a83791f09c9bcd7b55c5c67a826c"
+    },
+    "js/embedding.js": {
+      "bytes": 2318,
+      "sha256": "3dd2872a66640adf063ea1c09b335b73835e4e384824afd60045607b83562839"
+    },
+    "js/example.html": {
+      "bytes": 1719,
+      "sha256": "f22989320f1b6d0e95b21d197308571845470207f62488e8cb49510e78c619ce"
+    },
+    "js/icon-1024.png": {
+      "bytes": 51300,
+      "sha256": "95949279ada76102d5bb36bddc771833f6dd42b1d36a9f46a2f1ebbc8c7c9599"
+    },
+    "js/icon-192.png": {
+      "bytes": 11661,
+      "sha256": "5fab744d9c395bdfaea4a3dff4370a0d01e9adf0d6921698d9a1927238eb1abe"
+    },
+    "js/icon-32.png": {
+      "bytes": 1566,
+      "sha256": "d9341eab2fda6d61226c2b746dc71b353039d7b3a2cb50aca0bd247a732ffeee"
+    },
+    "js/index.html": {
+      "bytes": 10343,
+      "sha256": "08910cbee6a8d7280da02da983fb415cee5b345b20cd5e844d5fdcb22929fe7a"
+    },
+    "js/main.js": {
+      "bytes": 12463,
+      "sha256": "33212e0700a572056a48d83a07e42cc1381149f86fc2e818931a506e1f404a98"
+    },
+    "js/nonki_web5.c": {
+      "bytes": 24933,
+      "sha256": "3c0f71d560ede2455cec5a23eded47b894676c8837e15fab62f0fea5dd264983"
+    },
+    "js/nonki_web5.mjs": {
+      "bytes": 12752,
+      "sha256": "25e80df3fa372a3a0a89c7e8f6ed5958f84a7a5c86890b90fd22967941c40446"
+    },
+    "js/nonki_web5.wasm": {
+      "bytes": 218531,
+      "sha256": "1e6d70d76ede16f360ff517fd9280960ef3236e0bbf98b3a70b65f2ec1ac5a92"
+    },
+    "js/v5_defs.sh": {
+      "bytes": 793,
+      "sha256": "c46740740b51553740db86bf71e87ee93c0ba23ae486fa563c63c4c88c6090b7"
+    },
+    "js/voices.json": {
+      "bytes": 2411,
+      "sha256": "fc237f1efffff00cbfabda2c57acd350417acd14e76459fb1ddda73bde6c3aa1"
+    },
+    "release.json": {
+      "bytes": 1585,
+      "sha256": "9394917f47acbbd570d04b72ec45d23fddb97fe8fdff46ba5eb688dba378806b"
+    },
+    "scripts/blob_to_header.py": {
+      "bytes": 5694,
+      "sha256": "4f9172cd8f49ecd228a95318b6e5a777cf7d875b6bc96b4890681f4331218125"
+    },
+    "scripts/distribution.py": {
+      "bytes": 3638,
+      "sha256": "8d2747e78dedfd91561bbeeb78ba03848fda3d7cfcca35c1b885872c1828374d"
+    }
+  },
+  "version": 1
+}

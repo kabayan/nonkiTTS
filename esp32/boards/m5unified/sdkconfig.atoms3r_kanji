@@ -1,0 +1,9 @@
+# sdkconfig.atoms3r に重ねる、漢字（4 MB 辞書）の上書き。
+#
+#   idf.py ... -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.atoms3r;sdkconfig.atoms3r_kanji" \
+#       -DNONKI_KANJI=1 -DNONKI_DICT_BLOB=<k1-dict-135000-4mb.bin> ... build
+#
+# ⚠️ **CONFIG_ESPTOOLPY_FLASHSIZE を必ず宣言する**（書き忘れるとブートループ。M-106 §13 / check_esp32_template.sh §12）。
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="8MB"
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_atoms3r_kanji.csv"

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 に書き込む — nonkiTTS</title>
+<link rel="icon" href="../js/icon-32.png"><link rel="stylesheet" href="installer.css"></head>
+<body><main>
+<nav><a href="../">nonkiTTS</a><a href="../js/">声を試聴する</a></nav>
+<h1>ESP32 に nonkiTTS を書き込む</h1><p class="lead">声を選んで、ブラウザから端末へ。</p>
+<p>対象は <strong>AtomS3R（8 MB flash / 8 MB PSRAM）+ Atomic Echo Base</strong> です。</p>
+<section><h2>書き込む声</h2><fieldset id="voices"><legend>声を選ぶ</legend>
+<label><input type="radio" name="voice" value="man2" checked><span>男声 <small>man2</small></span></label>
+<label><input type="radio" name="voice" value="female2"><span>女声 <small>female2</small></span></label></fieldset>
+<p id="version">配布する版を確認中…</p><button id="prepare">ファームウェアを準備</button><p id="prepared" role="status"></p></section>
+<section><h2>USB で端末に接続</h2><p>データ通信できる USB ケーブルで接続し、PC の Chrome / Edge から端末のシリアルポートを選びます。ほかのシリアルモニターは閉じてください。</p>
+<p id="support" role="alert" hidden></p><button id="connect">USB で接続</button><button id="disconnect" class="secondary" disabled>切断</button><p id="connection" role="status">未接続</p></section>
+<section><h2>書き込み</h2><p>現在のファームウェア・区画表・辞書を上書きします。書き込み前に確認画面を表示します。</p>
+<button id="write" disabled>書き込みへ進む</button><progress id="progress" max="100" value="0" hidden></progress><p id="status" role="status" aria-live="polite"></p><p id="error" role="alert" hidden></p>
+<details><summary>作業ログ</summary><pre id="log"></pre></details></section>
+<section><h2>Bluetooth で発話テスト・音量調整</h2><p>書き込み後に USB 接続を切断し、端末が起動してから <strong>nonkitts-v5</strong> を選んで接続します。Bluetooth は発話・音量の操作用です。</p>
+<button id="ble-connect">Bluetooth で接続</button><button id="ble-disconnect" class="secondary" disabled>切断</button><p id="ble-status" role="status">未接続</p>
+<label for="ble-volume">端末の音量 <output id="ble-volume-label">—</output></label><input id="ble-volume" type="range" min="0" max="100" value="12" disabled>
+<label for="ble-text">端末に読ませる文</label><textarea id="ble-text" rows="2">今日は良い天気ですね。</textarea><small id="ble-count"></small><br><button id="ble-say" disabled>端末で話す</button>
+<p id="ble-result" role="status" aria-live="polite"></p></section>
+<section><h2>書き込んだ後は</h2><p>BtnA を押すと、日本語の 3 文を順に発話します。音量変更は端末の再起動まで有効です。</p>
+<p><a href="https://github.com/kabayan/nonkiTTS/blob/main/esp32/README.md">導入手順とソース</a>（ログインせずに閲覧・取得できます）</p><p><a href="../js/NOTICE.txt">音声の帰属と利用上の注意</a> · <a href="../NOTICE.md">ESP32・書き込みツールのライセンス</a></p></section>
+</main>
+<dialog id="overwrite-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+<h2 id="confirm-title">現在のファームウェアを上書きします</h2>
+<p id="confirm-description">接続した AtomS3R のファームウェア・区画表・辞書を nonkiTTS に置き換えます。元の機能は使えなくなります。戻すには元のファームウェアを書き直す必要があります。</p>
+<p id="confirm-voice"></p><p>必要なバックアップを保存し、対象の端末が正しいことを確認してください。書き込み中はケーブルを抜かないでください。</p>
+<form method="dialog"><button value="cancel" class="secondary" autofocus>キャンセル</button><button id="confirm-write" value="write" class="danger">上書きして書き込む</button></form>
+</dialog>
+<script src="vendor/spark-md5.min.js"></script><script type="module" src="installer.js"></script><script type="module" src="bluetooth.js"></script></body></html>

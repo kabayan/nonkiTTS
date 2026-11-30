@@ -1,0 +1,19 @@
+# nonkiTTS / AtomS3R + Atomic Voice Base の漢字対応版（8 MB flash・4 MB 用辞書）
+#
+# flash: 8MB   ← ⚠️ **推定しない。** scripts/check_partitions.py がこれを読む
+# app-min: 2247696   ← 実測の app（-DNONKI_KANJI=1、幅512、G87 blob 込み。DLS-207）。余りは factory 3,670,016 B との差
+# dict-blob: csrc/k1_dict_4mb.bin   ← ⚠️ リリース v1.2.0 の k1-dict-135000-4mb.bin（3,006,656 B。git 管理外）
+#
+# ⚠️ **辞書は 4 MB 用**（135,000 entries / cluster:256 / charr。音素の誤り 1.94%。M-106 §14）。
+#    8 MB 用（213,000 entries）はこの表に入らない（G87 の app が大きい）。
+# ⚠️ dict の枠は esp32/partitions_4mb_kanji.csv と同じ 0x2E0000（3,014,656 B）。
+#    offset だけ違う（app が大きいので後ろへ）。⚠️ 辞書の offset は表ごとに違うので、
+#    リリースの k1-dict 単体を焼くなら offset を表から読むこと。
+# ⚠️ `model` 行は無い（重みは app の .rodata。M5 構成は NONKI_MODEL_RODATA=1 固定）。
+# ⚠️ dict は 64 KB 境界（esp_mmu_map のページ）。
+#
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  0x380000,
+dict,     data, 0x41,    0x390000, 0x2E0000,

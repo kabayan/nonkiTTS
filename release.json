@@ -1,0 +1,57 @@
+{
+  "version": "v5-20261130-01",
+  "engine": "nonkiTTS v5 / pf",
+  "recipe": "v5-20261129",
+  "voices": [
+    {
+      "id": "man2",
+      "run": "voice-v5-man2pf-20261129",
+      "modelSha256": "b22914957fdb301808b349c1cbda57db85e844a1e7af47b144a1d4540700fabf"
+    },
+    {
+      "id": "female2",
+      "run": "voice-v5-female2pf-20261129",
+      "modelSha256": "0238bd927743d8fb88491840ab92914c0c7373cdeb32f9b8075b1439874214d2"
+    }
+  ],
+  "dictionary": {
+    "sha256": "b7bb311bd99d5a67e24ccd4c40e927f8bf4e13dc79ed786c7b67c865f6dc73ac",
+    "bytes": 3013752,
+    "entries": 135000
+  },
+  "userDictionary": {
+    "version": "v5-20261129d",
+    "sha256": "ba04d4144fc9230a5492bbad416c78447a965aa274c2055356a6b5fc5d45f1dc",
+    "bytes": 437377
+  },
+  "toolchains": {
+    "emscripten": "6.0.9",
+    "esp-idf": "5.5",
+    "m5unified": "0.2.25",
+    "m5gfx": "0.2.32"
+  },
+  "esp32": {
+    "board": "AtomS3R + Atomic Echo Base",
+    "flashBytes": 8388608,
+    "arenaBytes": 174080,
+    "volume": 30,
+    "bluetoothName": "nonkitts-v5",
+    "bluetoothService": "b7a60000-8e0d-4d87-a3b5-50ad1562c12f",
+    "flashOffsets": {
+      "app": "0x10000",
+      "dictionary": "0x310000",
+      "userDictionary": "0x5f0000"
+    }
+  },
+  "wasmSha256": "1e6d70d76ede16f360ff517fd9280960ef3236e0bbf98b3a70b65f2ec1ac5a92",
+  "firmware": {
+    "man2": {
+      "bytes": 2856064,
+      "sha256": "4ba1c63b44272acf3032dc74746c4c1c1166e1dc364a93d4e498ad7a33e7ea5c"
+    },
+    "female2": {
+      "bytes": 2856064,
+      "sha256": "351c23267c0d0f7c87726fe8716f1fc93523f876bf2d7723daacac5f11655654"
+    }
+  }
+}
