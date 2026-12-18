@@ -1,6 +1,6 @@
 # JavaScript / WASM 版
 
-[ブラウザデモ](https://kabayan.github.io/nonkiTTS/js/) を開き、声を選んで文を入力し「合成して再生」を押します。初回は WASM・辞書・2 声のモデルを読み込みます。音声合成はブラウザ内で行い、入力文を外部サーバーへ送信しません。音量スライダーで合成音と参考音声の音量を調節できます。
+[ブラウザデモ](https://kabayan.github.io/nonkiTTS/js/) を開き、声を選んで文を入力し「合成して再生」を押します。日本語 9 声と英語 8 声があり、選んだ声のモデルと、その言語の辞書だけを初回に読み込みます。音声合成はブラウザ内で行い、入力文を外部サーバーへ送信しません。音量スライダーで合成音と参考音声の音量を調節できます。
 
 ## 自分のページへ組み込む
 
@@ -23,6 +23,15 @@ const { pcm, sampleRate } = synth.synthesize('今日は良い天気ですね。'
 // pcm は Float32Array。Web Audio API の AudioBuffer へコピーして再生します。
 ```
 
+`voice` には `voices.json` の id を渡します。英語の声は `man2-en` のように `-en` が付き、英文だけを読みます。声を切り替えながら使う場合は、辞書を使い回せる [engine.js](engine.js) を直接使います。
+
+```js
+import { createEngine, loadCatalog } from './js/engine.js';
+const engine = await createEngine(await loadCatalog());
+const voice = await engine.load('female4-en');
+const { pcm, sampleRate } = engine.run(voice, 'Would you like a cup of tea?');
+```
+
 自分のサーバーで配信する場合は、`js/` と `assets/` の相対位置を維持してください。`file://` で HTML を直接開かず、HTTP サーバーで配信します。辞書は gzip で保存し、ブラウザの `DecompressionStream` で展開します。
 
 ## WASM の再ビルド
@@ -38,4 +47,4 @@ bash js/build.sh
 
 ## 確認環境
 
-Chromium で 2 声の合成・声切替を確認しています。音声再生にはユーザー操作が必要です。モバイル端末と Safari での動作・速度は、この版の検証対象に含めていません。表示される xRT は使用中のブラウザでの測定値です。
+Google Chrome で声の切り替えと日本語・英語の合成を確認しています。17 声の合成結果は、同じ C のソースをネイティブでビルドした結果と照合しています。音声再生にはユーザー操作が必要です。モバイル端末と Safari での動作・速度は、この版の検証対象に含めていません。表示される xRT は使用中のブラウザでの測定値です。

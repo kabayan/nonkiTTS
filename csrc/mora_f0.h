@@ -27,11 +27,20 @@ int nonki_mora_unvoiced(float logit);
 /* ids[n] → mo[cap]。モーラ数を返す（負 = 失敗: -1 範囲外の id / -2 cap 不足）。
  * anom は参照実装の anom（子音が母音に続かないまま次の区切りに来た回数）。NULL 可 */
 int nonki_build_moras(const int32_t *ids, int n, nonki_mora *mo, int cap, int *anom);
+/* 英語（語彙 85）の音節。区間の b は母音（予測器を引く pos）。DLS-520 */
+int nonki_build_syllables_en(const int32_t *ids, int n, nonki_mora *mo, int cap, int *anom);
+
+/* DLS-527（レシピの moraF0.qext）: フレームの区間の終わりのトークンを fe[n_mora] に書く（moralib.frame_moras と 1 対 1）。
+ * 「？」系の記号の直前のモーラだけ、記号と直後の `_` まで延ばす。他のモーラは fe = b。 */
+void nonki_mora_frame_ends(const int32_t *ids, int n, const nonki_mora *mo, int n_mora, uint16_t *fe);
+/* blob に印の tensor mora.qext（DT_BYTES 1 B）があれば 1 */
+int nonki_mora_qext(const nonki_weights *w);
 
 /* フレーム区間 [f0, f1) の入力を out[3][f1 - f0]（行 c = out + c*(f1-f0)）に書く。
  * bnd[0..n_ids] は d̂ の累積（bnd[0] = 0, bnd[t+1] = bnd[t] + d[t]）。f1 <= bnd[n_ids] でなければ NONKI_ERR_RANGE。
- * 区間は他の区間に依存しない（モーラ外のフレームの「直前を保持」はモーラ表の逆引きで求める）。 */
-nonki_status nonki_mora_frame_input(const nonki_mora *mo, const nonki_mora_f0 *mf, int n_mora,
+ * 区間は他の区間に依存しない（モーラ外のフレームの「直前を保持」はモーラ表の逆引きで求める）。
+ * fe は nonki_mora_frame_ends の出力（モーラ k の区間 = bnd[a]..bnd[fe[k]+1]）。NULL なら b（今までどおり）。 */
+nonki_status nonki_mora_frame_input(const nonki_mora *mo, const uint16_t *fe, const nonki_mora_f0 *mf, int n_mora,
                                   const int32_t *bnd, int n_ids, int f0, int f1, float *out);
 
 /* --- (d)(e)(f) stream / 一括版で共有する部分（DLS-349 段 2 後半）------------------------------ */
@@ -52,6 +61,12 @@ int nonki_mora_f0_quant(const nonki_weights *w);
  * 失敗: NONKI_ERR_RANGE（語彙外の id）/ NONKI_ERR_SHAPE（cap 不足）/ NONKI_ERR_ARENA / NONKI_ERR_MISSING。 */
 nonki_status nonki_mora_f0_prepare(const nonki_weights *w, nonki_arena *a, const int32_t *ids, int n,
                                  nonki_mora *mo, nonki_mora_f0 *mf, int cap, int *n_mora);
+/* prepare と同じで、予測した値のうち先頭の min(モーラ数, ovr_n) 個を ovr[] で置き換える（歌の入口。DLS-580）。
+ * 置き換えは予測の直後で、集計（nonki_mora_f0_last_stat）と声の高さのずらしより前。ovr == NULL（または ovr_n <= 0）なら prepare そのもの。
+ * `nonki_mora_f0_prepare` はこれを ovr = NULL で呼ぶ薄いラッパ。 */
+nonki_status nonki_mora_f0_prepare_ovr(const nonki_weights *w, nonki_arena *a, const int32_t *ids, int n,
+                                     nonki_mora *mo, nonki_mora_f0 *mf, int cap, int *n_mora,
+                                     const nonki_mora_f0 *ovr, int ovr_n);
 
 /* 予測した F0 に全モーラ・全 3 点で一律に足すずらし（正規化値の単位。DLS-393 の声の高さ）。
  * 正規化値は (log2 F0 − 平均) / sd なので、n 半音 = n / (12·sd)。`nonki_pitch_shift(半音, sd)` がその換算。
@@ -72,12 +87,30 @@ size_t nonki_mora_f0_prepare_bytes(int n, int quant);
 void nonki_mora_f0_set_scratch(void *buf, size_t nbytes);
 size_t nonki_mora_f0_scratch_bytes(int n, int quant);
 
+/* `-DNONKI_GRU_RECURRENT_SRAM=1` のコアだけが持つ（旗が無ければ関数も無い。nonkitts.c の冒頭を見る）。
+ * 合成開始前に一度設定する。int8 GRU の実行中だけ、片方向分の重みを 16 B 境界の領域に借りる。
+ * 確保関数が NULL を返したときは元の重みを使う。予測中には設定を変えない。 */
+#if defined(NONKI_GRU_RECURRENT_SRAM) && NONKI_GRU_RECURRENT_SRAM
+void nonki_mora_f0_set_recurrent_allocator(void *(*alloc)(size_t), void (*release)(void *));
+#endif
+
 /* DLS-474: 予測器が採る形（残差ブロック 3 段 + 両方向 GRU）か。blob に `pred.gru.f.wh` が在れば 1。 */
 int nonki_mora_f0_gru(const nonki_weights *w);
 /* 次の prepare（= 次の `nonki_stream_init*` / 一括版）の 1 回だけが使う、記号ごとの文の情報の列 [n_ids][NONKI_PF_NCOL]（pred_feats.h）。
  * prepare が使ったら外れる（発話をまたいで残らない）。渡さなければ全部 0（情報なし）で走る。n_ids が prepare の ids の数と
  * 違えば prepare が NONKI_ERR_SHAPE で止まる。採る形でない blob では使われない。pf は prepare が終わるまで生かしておくこと。 */
 void nonki_mora_f0_set_feats(const uint8_t *pf, int n_ids);
+/* DLS-642（want:28）: 次の prepare の 1 回だけが使う、記号ごとの拍の高低の符号 code[n_ids]（ユーザー辞書の行の 5 列目を
+ * 端末の入口が広げたもの）。拍の値は b（母音・撥音・促音）の位置の符号で決める:
+ *   0 予測のまま / 1 L = (L, L, L) / 2 H = (H, H, H) / 3 下がり = (H, (H+L)/2, L)。それ以外の値は 0 と同じ。
+ *   H / L は、その文で予測した拍の 3 点の平均の 85 / 15 百分位（np.percentile の linear と同じ式。double で求めて float にする）。
+ *   無声の印は予測のまま。置き換えは予測の直後で、歌の入口（ovr）・集計・声の高さのずらしより前。
+ * 1〜3 の拍が 1 つも無ければ何もしない（= 渡さないときと bit 一致）。prepare が使ったら外れる。n_ids が prepare の ids の数と
+ * 違えば prepare が NONKI_ERR_SHAPE で止まる。作業領域は取らない（arena の見積もりは変わらない）。 */
+enum { NONKI_PITCH_KEEP = 0, NONKI_PITCH_L = 1, NONKI_PITCH_H = 2, NONKI_PITCH_FALL = 3 };
+void nonki_mora_f0_set_pitch(const uint8_t *code, int n_ids);
+/* 上の当て方そのもの（prepare が呼ぶ。試験から直接呼べるよう公開） */
+void nonki_mora_pitch_apply(nonki_mora_f0 *mf, const nonki_mora *mo, int M, const uint8_t *code, int n_ids);
 /* 直前の prepare が出した値の集計（突き合わせ用。声の高さのずらしを足す前）: モーラの数・無声の数・3 点の値の和・絶対値の和。 */
 typedef struct { int n_mora, n_unv; double sum, sum_abs; } nonki_mora_f0_stat;
 const nonki_mora_f0_stat *nonki_mora_f0_last_stat(void);

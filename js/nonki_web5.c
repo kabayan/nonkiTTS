@@ -7,7 +7,7 @@
  *
  * v5 のために変えた点（`web/nonki_web.c` との差）:
  *   - arena は `NONKI_ARENA_BYTES`（-D で 174080。v5 の firmware と同じ）
- *   - 声を 2 本まで持つ。重み + ユーザー辞書 + 音量の倍率を声ごとに持ち、`select_voice` で切り替える
+ *   - 声を 32 本まで持つ（使う声だけを足せばよい）。重み + ユーザー辞書 + 音量の倍率を声ごとに持ち、`select_voice` で切り替える
  *   - 漢字は `nonki_kanji_to_ids_opt()` + ユーザー辞書。opts は `nonki_kanji_opts_for_vocab(vocab)`（firmware と同じ）
  *   - 合成は `nonki_stream_init_bf()`、arena の期待値は `nonki_stream_arena_used_ex(n, nonki_stream_gd_flags(w, NULL))`
  *   - `NONKI_HEAD_EXT=1`: hout の出力 o1539 は arena の外。init で 1 回渡す（firmware は PSRAM、ここは wasm のヒープ）
@@ -18,7 +18,9 @@
  *     arena の外に置く（firmware は PSRAM、ここは wasm のヒープ。DLS-477）。今の形の重みでは何も変わらない
  *
  * --- JS 側の呼び方 ---------------------------------------------------------
- *   1. `_nonki_web5_alloc(len)` → `HEAPU8.set` で辞書を書く → `_nonki_web5_init(dict, len)`
+ *   1. `_nonki_web5_init()`
+ *   1'. 日本語の声の前に `_nonki_web5_load_dict(dict, len)`、英語の声の前に `_nonki_web5_load_en(image, len)`（どちらも 1 回。
+ *       `_nonki_web5_alloc(len)` → `HEAPU8.set` で書いて渡す。渡したメモリは解放しない）
  *   2. 声ごとに `_nonki_web5_add_voice(model, len, udict, ulen, gain, f0sd)`（戻り値 = 声の番号）
  *   3. `_nonki_web5_select_voice(i)` → `_nonki_web5_synth(text, nbytes)`
  *   4. `Module.HEAPF32` は毎回 Module から読み直す（メモリ拡張で detach する）
@@ -42,6 +44,7 @@
 #include "nonki_pcm.h"
 #include "mora_f0.h"
 #include "nonki_console.h"
+#include "en_front.h"
 
 #ifndef NONKI_ARENA_BYTES
 #error "NONKI_ARENA_BYTES は build.sh が -D で渡す（v5 の firmware は 174080）"
@@ -57,7 +60,7 @@
 #define NONKI_MAX_IDS 350
 #define NONKI_WEB_TEXT_MAX NONKI_CONSOLE_LINE_MAX
 #define NONKI_WEB_IDS_CAP (2 * NONKI_WEB_TEXT_MAX + 3)
-#define NONKI_WEB_MAX_VOICES 2
+#define NONKI_WEB_MAX_VOICES 32
 
 /* 漢字経路の作業領域が arena に収まるかをコンパイル時に検査する（`web/nonki_web.c` と同じ式。
  * 負のサイズの配列で止まる）。web は LABEL_IDS_EXTERNAL_SCRATCH を定義しない前提。 */
@@ -96,6 +99,9 @@ static float   g_chunk[NONKI_CHUNK * NONKI_HOP];
 
 static jdict_t g_dict;
 static int     g_dict_ok;
+static en_dict_t g_en_dict;                 /* 英語の声（語彙 85）の辞書と G2P */
+static en_g2p_t  g_en_g2p;
+static int       g_en_ok;
 static int     g_ready;                     /* init が成功した */
 static float  *g_head_ext;                  /* NONKI_HEAD_EXT=1 の o1539（arena の外） */
 /* DLS-474: 記号ごとの文の情報の列（`main.c` の g_pf / g_pf_n と同じ役。漢字経路が g_ids と一緒に書く。
@@ -103,6 +109,10 @@ static float  *g_head_ext;                  /* NONKI_HEAD_EXT=1 の o1539（aren
 static uint8_t g_pf[NONKI_WEB_IDS_CAP * NONKI_PF_NCOL];
 static int32_t g_pf_n;
 static int     g_pf_ok;                     /* 直前の漢字経路で列が付いた（0 = モーラの数が合わず全部 0 / 列を作っていない） */
+/* DLS-642: 拍の高低の符号（main.c の g_pitch / g_pitch_n と同じ役。ユーザー辞書の行の 5 列目。g_pitch_n = 0 は列なし） */
+static uint8_t g_pitch[NONKI_WEB_IDS_CAP];
+static int32_t g_pitch_n;
+static int     g_pitch_ok;                  /* nonki_kanji_to_ids_pfp の *pitch_ok（当てた語の数 / 0 / -1） */
 static void   *g_pred_scratch;              /* DLS-477: 採る形の予測器の作業領域（arena の外） */
 
 typedef struct {
@@ -155,37 +165,15 @@ void *nonki_web5_alloc(int nbytes) {
     return p;
 }
 
-/* --- 起動時に 1 回: 辞書 -------------------------------------------------- */
+/* --- 起動時に 1 回 -------------------------------------------------------- */
 EMSCRIPTEN_KEEPALIVE
-int nonki_web5_init(const void *dict, int dict_len) {
+int nonki_web5_init(void) {
     msg_clear();
-    g_ready = 0; g_dict_ok = 0; g_cur = -1;
-    memset(g_voice, 0, sizeof g_voice);
-    g_n_samples = 0; g_n_ids = 0; g_arena_used = 0; g_route = "";
-    g_pf_n = 0; g_pf_ok = 0;
-
+    if (g_ready) return W5_OK;
     if (NONKI_WEB_IDS_CAP < nonki_g2p_capacity(NONKI_WEB_TEXT_MAX)) {
         msg_set("NONKI_WEB_IDS_CAP が nonki_g2p_capacity() より小さい（csrc/g2p.c とずれている）");
         return W5_ERR_ARG;
     }
-    if (!dict || dict_len <= 0) {
-        msg_set("辞書が渡されていない（dict=%p / %d B）", dict, dict_len);
-        return W5_ERR_ARG;
-    }
-    if (((uintptr_t)dict & 15u) != 0u) {
-        msg_set("辞書が 16 バイト境界に無い。**nonki_web5_alloc() で取ること**");
-        return W5_ERR_ALIGN;
-    }
-    if (jdict_open(&g_dict, (const uint8_t *)dict, (size_t)dict_len) != 0) {
-        msg_set("辞書 blob を開けない（%d B）", dict_len);
-        return W5_ERR_DICT;
-    }
-    if (!nonki_kanji_init()) {
-        msg_set("漢字経路の初期化に失敗した");
-        return W5_ERR_DICT;
-    }
-    g_dict_ok = 1;
-
 #if defined(NONKI_HEAD_EXT) && NONKI_HEAD_EXT
     /* hout の出力 o1539 は arena の外（firmware は PSRAM）。init より前に 1 回渡す */
     {
@@ -203,6 +191,42 @@ int nonki_web5_init(const void *dict, int dict_len) {
         nonki_mora_f0_set_scratch(g_pred_scratch, pn);
     }
     g_ready = 1;
+    return W5_OK;
+}
+
+/* 日本語の辞書（K1D1）。日本語の声を足す前に 1 回 */
+EMSCRIPTEN_KEEPALIVE
+int nonki_web5_load_dict(const void *dict, int dict_len) {
+    msg_clear();
+    if (!g_ready) { msg_set("nonki_web5_init() が済んでいない"); return W5_ERR_NOINIT; }
+    if (g_dict_ok) return W5_OK;
+    if (!dict || dict_len <= 0) { msg_set("辞書が渡されていない"); return W5_ERR_ARG; }
+    if (((uintptr_t)dict & 15u) != 0u) { msg_set("辞書が 16 バイト境界に無い。**nonki_web5_alloc() で取ること**"); return W5_ERR_ALIGN; }
+    if (jdict_open(&g_dict, (const uint8_t *)dict, (size_t)dict_len) != 0) { msg_set("辞書 blob を開けない（%d B）", dict_len); return W5_ERR_DICT; }
+    if (!nonki_kanji_init()) { msg_set("漢字経路の初期化に失敗した"); return W5_ERR_DICT; }
+    g_dict_ok = 1;
+    return W5_OK;
+}
+
+/* 英語の辞書 + G2P のイメージ（"NKEN"。端末の dict 区画に書くものと同じ。形は esp32/main/nonki_en.c）。英語の声を足す前に 1 回 */
+EMSCRIPTEN_KEEPALIVE
+int nonki_web5_load_en(const uint8_t *img, int len) {
+    msg_clear();
+    if (!g_ready) { msg_set("nonki_web5_init() が済んでいない"); return W5_ERR_NOINIT; }
+    if (g_en_ok) return W5_OK;
+    if (!img || len < 128 || ((uintptr_t)img & 15u) != 0u || memcmp(img, "NKEN\x01\x00\x80\x00", 8) != 0) {
+        msg_set("英語の辞書のイメージを開けない（%d B）", len);
+        return W5_ERR_DICT;
+    }
+    uint32_t h[4];
+    memcpy(h, img + 8, 8); memcpy(h + 2, img + 48, 8);
+    for (int k = 0; k < 4; k += 2)
+        if (h[k] < 128 || (h[k] & 15u) || h[k] > (uint32_t)len || h[k + 1] > (uint32_t)len - h[k]) { msg_set("英語の辞書の見出しが壊れている"); return W5_ERR_DICT; }
+    if (en_dict_open(&g_en_dict, img + h[0], h[1]) != EN_FRONT_OK || en_g2p_open(&g_en_g2p, img + h[2], h[3]) != EN_FRONT_OK) {
+        msg_set("英語の辞書か G2P の形が違う");
+        return W5_ERR_DICT;
+    }
+    g_en_ok = 1;
     return W5_OK;
 }
 
@@ -237,6 +261,8 @@ int nonki_web5_add_voice(const void *model, int model_len, const void *ud, int u
             return W5_ERR_LANE;
         }
     }
+    const int en = nonki_weights_vocab(&v->w) == NONKI_VOCAB_EN;
+    if (en ? !g_en_ok : !g_dict_ok) { msg_set(en ? "英語の辞書を先に読み込むこと" : "日本語の辞書を先に読み込むこと"); return W5_ERR_NODICT; }
     if (ud && ud_len > 0) {
         if (((uintptr_t)ud & 15u) != 0u) {
             msg_set("ユーザー辞書が 16 バイト境界に無い。**nonki_web5_alloc() で取ること**");
@@ -268,6 +294,7 @@ int nonki_web5_select_voice(int i) {
 static int text_to_ids(const char *text, int nbytes) {
     g_n_ids = 0; g_route = "";
     g_pf_n = 0; g_pf_ok = 0;            /* 列は漢字経路が成功したときだけ付く（かな経路は列を作らない） */
+    g_pitch_n = 0; g_pitch_ok = 0;
     if (!g_ready) { msg_set("nonki_web5_init() が済んでいない"); return W5_ERR_NOINIT; }
     if (g_cur < 0 || !g_voice[g_cur].used) { msg_set("声が選ばれていない"); return W5_ERR_VOICE; }
     if (!text || nbytes < 0) { msg_set("引数が不正"); return W5_ERR_ARG; }
@@ -292,6 +319,17 @@ static int text_to_ids(const char *text, int nbytes) {
     /* 下流の question_type() は strlen を見るので、必ず写して NUL 終端してから渡す */
     memcpy(g_text, text, n);
     g_text[n] = '\0';
+
+    if (nonki_weights_vocab(&g_voice[g_cur].w) == NONKI_VOCAB_EN) {   /* 英語の声（端末の speak_en と同じ） */
+        int32_t en_n = 0;
+        g_route = "英語";
+        const int rc = (int)en_text_to_ids(&g_en_dict, &g_en_g2p, g_text, n, g_ids, NONKI_WEB_IDS_CAP, &en_n, NULL);
+        if (rc != EN_FRONT_OK) { msg_set("英語の前処理に失敗した（%d）", rc); return W5_ERR_G2P; }
+        if (en_n <= NONKI_WEB_IDS_FRAME_ONLY) { msg_set("読める英単語がありません。英語の声には英文を入力してください。"); return W5_ERR_REJECT; }
+        if (en_n > NONKI_MAX_IDS) { msg_set("ids が %d 個で上限 %d を超えた。**喋らない**（短く区切ること）", (int)en_n, (int)NONKI_MAX_IDS); return W5_ERR_TOO_LONG; }
+        g_n_ids = en_n;
+        return W5_OK;
+    }
 
     nonki_g2p_status why = NONKI_G2P_OK;
     int32_t err_byte = -1;
@@ -322,18 +360,21 @@ static int text_to_ids(const char *text, int nbytes) {
          * pf == NULL のときは nonki_kanji_to_ids_opt と同じ（今の形の重みの ids は変わらない） */
         nonki_pf_vocab pf_vocab;
         const int use_pf = nonki_mora_f0_gru(&v->w);
-        int pf_ok = 0;
+        int pf_ok = 0, pitch_ok = 0;
         if (use_pf) (void)nonki_mora_f0_vocab(&v->w, &pf_vocab);
         const nonki_kanji_status ks =
-            nonki_kanji_to_ids_pf(&g_dict, v->ud_ok ? &v->ud : NULL, g_text, n,
+            nonki_kanji_to_ids_pfp(&g_dict, v->ud_ok ? &v->ud : NULL, g_text, n,
                                  g_arena, NONKI_ARENA_BYTES,
                                  g_ids, NONKI_WEB_IDS_CAP, &n_ids, &n_tok, kj_opts,
-                                 use_pf ? &pf_vocab : NULL, use_pf ? g_pf : NULL, &pf_ok);
+                                 use_pf ? &pf_vocab : NULL, use_pf ? g_pf : NULL, &pf_ok,
+                                 v->ud_ok ? g_pitch : NULL, &pitch_ok);
         if (ks != NONKI_KANJI_OK) {
             msg_set("漢字 G2P 失敗: %s", nonki_kanji_strerror(ks));
             return W5_ERR_KANJI;
         }
         if (use_pf) { g_pf_n = n_ids; g_pf_ok = pf_ok; }
+        g_pitch_ok = pitch_ok;
+        if (pitch_ok > 0) g_pitch_n = n_ids;   /* DLS-642: 高低を当てた語があるときだけ渡す */
     } else {
         if (why == NONKI_G2P_ERR_UTF8) {
             msg_set("不正な UTF-8（%d バイト目）。UTF-8 しか受けない", (int)err_byte);
@@ -370,6 +411,8 @@ static int synth_once(const int32_t *ids, int32_t n_ids) {
     /* DLS-474: g_ids と一緒に作った列だけを渡す（init の中の予測器が 1 回使って外す。それ以外は全部 0 = 情報なし） */
     if (ids == g_ids && g_pf_n == n_ids && n_ids > 0 && nonki_mora_f0_gru(w)) nonki_mora_f0_set_feats(g_pf, (int)n_ids);
     else nonki_mora_f0_set_feats(NULL, 0);
+    if (ids == g_ids && g_pitch_n == n_ids && n_ids > 0) nonki_mora_f0_set_pitch(g_pitch, (int)n_ids);   /* DLS-642 */
+    else nonki_mora_f0_set_pitch(NULL, 0);
 
     nonki_arena a;
     /* G2P が先、arena の巻き戻しが後（漢字経路の作業領域と arena は同じメモリ） */
@@ -380,6 +423,10 @@ static int synth_once(const int32_t *ids, int32_t n_ids) {
     if (s != NONKI_OK) {
         msg_set("nonki_stream_init: %s（%d ids）", nonki_strerror(s), (int)n_ids);
         return W5_ERR_SYNTH;
+    }
+    {   /* 疑問文の文末の上がり。端末の既定（main.c の qrise_apply。+4 半音・+7 dB）と同じ値 */
+        const nonki_qrise q = {4.0f, 1, 1.0f, 7.0f};
+        if (nonki_stream_set_qrise(&st, &q) != NONKI_OK) { msg_set("疑問文の上がりを設定できない"); return W5_ERR_SYNTH; }
     }
     {
         const size_t used_expect = nonki_stream_arena_used_ex(n_ids, nonki_stream_gd_flags(w, NULL));
@@ -449,6 +496,7 @@ int nonki_web5_synth_ids(const int32_t *ids, int n) {
     msg_clear();
     g_n_samples = 0; g_arena_used = 0; g_n_ids = 0; g_route = "ids";
     g_pf_n = 0; g_pf_ok = 0;            /* ids を直接入れたときは列なし（前の文の列を使わない） */
+    g_pitch_n = 0; g_pitch_ok = 0;
     if (!g_ready) { msg_set("nonki_web5_init() が済んでいない"); return W5_ERR_NOINIT; }
     if (g_cur < 0 || !g_voice[g_cur].used) { msg_set("声が選ばれていない"); return W5_ERR_VOICE; }
     if (!ids || n <= 0 || n > NONKI_MAX_IDS) { msg_set("ids の個数 %d が範囲外（1..%d）", n, (int)NONKI_MAX_IDS); return W5_ERR_ARG; }
@@ -476,6 +524,10 @@ EMSCRIPTEN_KEEPALIVE const uint8_t *nonki_web5_pf(void)          { return g_pf; 
 EMSCRIPTEN_KEEPALIVE int            nonki_web5_pf_n(void)        { return (int)g_pf_n; }
 EMSCRIPTEN_KEEPALIVE int            nonki_web5_pf_ok(void)       { return g_pf_ok; }
 EMSCRIPTEN_KEEPALIVE int            nonki_web5_pf_ncol(void)     { return NONKI_PF_NCOL; }
+/* 検査用: 直前の文の拍の高低の符号（[n_ids]。pitch_n = 0 なら列なし）と、当てた語の数（DLS-642） */
+EMSCRIPTEN_KEEPALIVE const uint8_t *nonki_web5_pitch(void)       { return g_pitch; }
+EMSCRIPTEN_KEEPALIVE int            nonki_web5_pitch_n(void)     { return (int)g_pitch_n; }
+EMSCRIPTEN_KEEPALIVE int            nonki_web5_pitch_ok(void)    { return g_pitch_ok; }
 EMSCRIPTEN_KEEPALIVE const char    *nonki_web5_route(void)       { return g_route; }
 EMSCRIPTEN_KEEPALIVE const char    *nonki_web5_message(void)     { return g_msg; }
 EMSCRIPTEN_KEEPALIVE int            nonki_web5_arena_used(void)  { return (int)g_arena_used; }

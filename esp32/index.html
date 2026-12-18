@@ -6,9 +6,8 @@
 <nav><a href="../">nonkiTTS</a><a href="../js/">声を試聴する</a></nav>
 <h1>ESP32 に nonkiTTS を書き込む</h1><p class="lead">声を選んで、ブラウザから端末へ。</p>
 <p>対象は <strong>AtomS3R（8 MB flash / 8 MB PSRAM）+ Atomic Echo Base</strong> です。</p>
-<section><h2>書き込む声</h2><fieldset id="voices"><legend>声を選ぶ</legend>
-<label><input type="radio" name="voice" value="man2" checked><span>男声 <small>man2</small></span></label>
-<label><input type="radio" name="voice" value="female2"><span>女声 <small>female2</small></span></label></fieldset>
+<section><h2>書き込む声</h2><label for="voice">声を選ぶ</label> <select id="voice"></select>
+<p>日本語 9 声と英語 8 声です。<a href="../js/">ブラウザで試聴</a>できます。英語の声は英文だけを読みます。</p>
 <p id="version">配布する版を確認中…</p><button id="prepare">ファームウェアを準備</button><p id="prepared" role="status"></p></section>
 <section><h2>USB で端末に接続</h2><p>データ通信できる USB ケーブルで接続し、PC の Chrome / Edge から端末のシリアルポートを選びます。ほかのシリアルモニターは閉じてください。</p>
 <p id="support" role="alert" hidden></p><button id="connect">USB で接続</button><button id="disconnect" class="secondary" disabled>切断</button><p id="connection" role="status">未接続</p></section>
@@ -20,7 +19,7 @@
 <label for="ble-volume">端末の音量 <output id="ble-volume-label">—</output></label><input id="ble-volume" type="range" min="0" max="100" value="12" disabled>
 <label for="ble-text">端末に読ませる文</label><textarea id="ble-text" rows="2">今日は良い天気ですね。</textarea><small id="ble-count"></small><br><button id="ble-say" disabled>端末で話す</button>
 <p id="ble-result" role="status" aria-live="polite"></p></section>
-<section><h2>書き込んだ後は</h2><p>BtnA を押すと、日本語の 3 文を順に発話します。音量変更は端末の再起動まで有効です。</p>
+<section><h2>書き込んだ後は</h2><p>BtnA を押すと、声の言語に合わせた 3 文を順に発話します。音量変更は端末の再起動まで有効です。</p>
 <p><a href="https://github.com/kabayan/nonkiTTS/blob/main/esp32/README.md">導入手順とソース</a>（ログインせずに閲覧・取得できます）</p><p><a href="../js/NOTICE.txt">音声の帰属と利用上の注意</a> · <a href="../NOTICE.md">ESP32・書き込みツールのライセンス</a></p></section>
 </main>
 <dialog id="overwrite-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">

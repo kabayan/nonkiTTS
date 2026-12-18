@@ -1,28 +1,129 @@
 {
-  "version": "v5-20261130-01",
-  "engine": "nonkiTTS v5 / pf",
-  "recipe": "v5-20261129",
+  "version": "v5-20261219-01",
+  "engine": "nonkiTTS v5 / pf / decoder head 256",
   "voices": [
     {
       "id": "man2",
-      "run": "voice-v5-man2pf-20261129",
-      "modelSha256": "b22914957fdb301808b349c1cbda57db85e844a1e7af47b144a1d4540700fabf"
+      "lang": "ja",
+      "run": "voice-v5-man2pf-r256-20261206",
+      "modelSha256": "79b6058631b42f9d7128e4d4a7590f1de9f1e798da210142e47890e018c975ef"
+    },
+    {
+      "id": "man3",
+      "lang": "ja",
+      "run": "voice-v5-man3pf-r256-20261206",
+      "modelSha256": "83b73e0ecef7d5d499d3e3de5bb50c3850b4ae750ccfe4d998d1e54a12eb84a1"
+    },
+    {
+      "id": "man4",
+      "lang": "ja",
+      "run": "voice-v5-man4-6c359668-20261214",
+      "modelSha256": "3c9740ce32868624adf40f85ef20836e04fa3c60f164e6c588609c8a60f1ef18"
+    },
+    {
+      "id": "man5",
+      "lang": "ja",
+      "run": "voice-v5-man5pf-r256-20261206",
+      "modelSha256": "be1451594645a083faf9fce1aa0e3b08e14bef3e6b5d7540f0bc7755e3f402b3"
+    },
+    {
+      "id": "man6",
+      "lang": "ja",
+      "run": "voice-v5-man6qx-r256-20261206",
+      "modelSha256": "a0a94e27e6f41f0d655b801ba6dc5fa672c4e5dfbcdc150c68ba6ead789ff0e3"
     },
     {
       "id": "female2",
-      "run": "voice-v5-female2pf-20261129",
-      "modelSha256": "0238bd927743d8fb88491840ab92914c0c7373cdeb32f9b8075b1439874214d2"
+      "lang": "ja",
+      "run": "voice-v5-female2pf-r256-20261206",
+      "modelSha256": "9bae4f8507c13ba9a6f398d55a44ef30515021accf89f3db5f4ef2d997ba3111"
+    },
+    {
+      "id": "female3",
+      "lang": "ja",
+      "run": "voice-v5-female3pf-r256-20261206",
+      "modelSha256": "e2dc39388249672ad0ff3cbe2ce532257f4523ed8eacedd83b1b5f852479321d"
+    },
+    {
+      "id": "female4",
+      "lang": "ja",
+      "run": "voice-v5-femaile4pf-r256-20261206",
+      "modelSha256": "2203401e7411639135b53b739a5f1784aa9de33af7ba085b64dfa500b23b8ba0"
+    },
+    {
+      "id": "female5",
+      "lang": "ja",
+      "run": "voice-v5-female5xl-r256n-20261213",
+      "modelSha256": "a952a6fcd57e1a400eeee524724899b66b12f699dd93f8f280f134f3ff612bf4"
+    },
+    {
+      "id": "man2-en",
+      "lang": "en",
+      "run": "voice-v5-man2-en-20261208",
+      "modelSha256": "a9d0db70184a6e791998f94dfa9c25592a1850c79454d544b3d48ff540948fd7"
+    },
+    {
+      "id": "man3-en",
+      "lang": "en",
+      "run": "voice-v5-man3-en-20261208",
+      "modelSha256": "8f35e82c8f6a9aea4513b2ea0b8abe91cac305bc8a030dfa6edd8db7d5bf5027"
+    },
+    {
+      "id": "man4-en",
+      "lang": "en",
+      "run": "voice-v5-man4-en-20261215",
+      "modelSha256": "6ca0706451e1026a1711ee6e3db1a100279e24f069156623632456820dd39751"
+    },
+    {
+      "id": "man5-en",
+      "lang": "en",
+      "run": "voice-v5-man5-en-20261210",
+      "modelSha256": "657d7f77c2b0b6e74266c941a8002656814a2c2b2706904eb5806779e8bef6bd"
+    },
+    {
+      "id": "man6-en",
+      "lang": "en",
+      "run": "voice-v5-man6-en-20261214",
+      "modelSha256": "05de4662b62d3113038a5902e17ae2a518fdf56034c017702f01a06e36c5c3de"
+    },
+    {
+      "id": "female2-en",
+      "lang": "en",
+      "run": "female2-en-r256",
+      "modelSha256": "8bba9b7f9aa1a4e991c7aee793b551865885ad2ccd84a09bdeccf555dcf57b13"
+    },
+    {
+      "id": "female3-en",
+      "lang": "en",
+      "run": "voice-v5-female3-en-20261210",
+      "modelSha256": "fafdc78a235f354631c94a6207cdb974db15ed7979c4daf5006a72c0a0a18064"
+    },
+    {
+      "id": "female4-en",
+      "lang": "en",
+      "run": "voice-v5-female4-en-20261209",
+      "modelSha256": "a3313c8b0bcdb051d89ddf824928a7bafd9219a3b9c81b51bc15e248a63828f2"
     }
   ],
-  "dictionary": {
-    "sha256": "b7bb311bd99d5a67e24ccd4c40e927f8bf4e13dc79ed786c7b67c865f6dc73ac",
-    "bytes": 3013752,
-    "entries": 135000
+  "dictionaries": {
+    "ja": {
+      "bytes": 3013752,
+      "sha256": "b7bb311bd99d5a67e24ccd4c40e927f8bf4e13dc79ed786c7b67c865f6dc73ac"
+    },
+    "en": {
+      "bytes": 2563996,
+      "sha256": "22dec8ba1a591e5cf3c5729f75e660f16611298d809049ebc9fba2aa35df9c0e"
+    }
   },
-  "userDictionary": {
-    "version": "v5-20261129d",
-    "sha256": "ba04d4144fc9230a5492bbad416c78447a965aa274c2055356a6b5fc5d45f1dc",
-    "bytes": 437377
+  "userDictionaries": {
+    "user": {
+      "bytes": 437377,
+      "sha256": "ba04d4144fc9230a5492bbad416c78447a965aa274c2055356a6b5fc5d45f1dc"
+    },
+    "user-man4": {
+      "bytes": 437377,
+      "sha256": "0113a543973141de1cb61fb8b6c16b27de98387b78a7f7e8437b4c9e8d0a4cc7"
+    }
   },
   "toolchains": {
     "emscripten": "6.0.9",
@@ -39,19 +140,14 @@
     "bluetoothService": "b7a60000-8e0d-4d87-a3b5-50ad1562c12f",
     "flashOffsets": {
       "app": "0x10000",
+      "model": "0x1d0000",
       "dictionary": "0x310000",
       "userDictionary": "0x5f0000"
     }
   },
-  "wasmSha256": "1e6d70d76ede16f360ff517fd9280960ef3236e0bbf98b3a70b65f2ec1ac5a92",
+  "wasmSha256": "a83e06283191f32102891bcd7eae32b534768e4539950b646cc5df870a94843b",
   "firmware": {
-    "man2": {
-      "bytes": 2856064,
-      "sha256": "4ba1c63b44272acf3032dc74746c4c1c1166e1dc364a93d4e498ad7a33e7ea5c"
-    },
-    "female2": {
-      "bytes": 2856064,
-      "sha256": "351c23267c0d0f7c87726fe8716f1fc93523f876bf2d7723daacac5f11655654"
-    }
+    "bytes": 1204624,
+    "sha256": "6623ae457676a530934edc85bbbf9c2b6518de2e6097073510df494eb970a551"
   }
 }

@@ -113,6 +113,11 @@ typedef struct {
     const uint8_t *unk;          /* 未知語エントリ（可変長） */
     uint32_t       unk_len;
     uint32_t       n_unk;
+
+    /* DLS-642: ユーザー辞書の任意の節 `pitch`（行の 5 列目の拍の高低）。無ければ NULL / 0 */
+    const uint8_t *pitch_idx;    /* n_pitch × 8 B: entry u24, 拍の数 u8, 符号の位置 u32（entry の昇順） */
+    uint32_t       n_pitch;
+    const uint8_t *pitch_body;   /* 符号（1 拍 2 bit、下位から）。値は csrc/mora_f0.h の NONKI_PITCH_* */
 } jdict_t;
 
 typedef struct { uint32_t len; uint32_t rank; } jdict_hit_t;
@@ -194,6 +199,10 @@ int jdict_key_to_utf8(const jdict_t *d, const uint8_t *key, size_t from, size_t 
  * これを `mecab2njd()` にそのまま渡せる。バイト数を返す（負でエラー）。 */
 int jdict_entry_feature(const jdict_t *d, uint32_t entry,
                      const char *surface, char *out, size_t out_n);
+
+/* DLS-642: user の entry 番号（JDICT_USER_FLAG を外した下位）の拍の高低の符号を code[cap] に書き、拍の数を返す。
+ * 高低を持たない語（節が無い user.bin を含む）は 0、cap が足りなければ -1。 */
+int jdict_user_pitch(const jdict_t *u, uint32_t entry, uint8_t *code, int cap);
 
 /* entry が JDICT_USER_FLAG 付きなら user の表で、そうでなければ main の表で復号する。 */
 int jdict_entry_feature_ex(const jdict_t *d, const jdict_t *user, uint32_t entry,

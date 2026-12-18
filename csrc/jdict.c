@@ -330,6 +330,27 @@ static int open_impl(jdict_t *d, const uint8_t *blob, size_t n, const jdict_t *u
      * ⚠️ JDICT_TEST_WEAK ではこの検査を全部外す（陽性対照。csrc/userdict_test.c）。 */
     if (user_main) {
         d->lsize = user_main->lsize; d->rsize = user_main->rsize;
+        {   /* DLS-642: 任意の節 `pitch`（行の 5 列目の拍の高低）。数 u32 / 表 n × (entry u24, 拍の数 u8, 符号の位置 u32) /
+             * 符号（1 拍 2 bit）。表は entry の昇順・拍の数 > 0・符号が節の中に収まること。壊れていれば読まずに拒む
+             * （JDICT_TEST_WEAK でも外さない: 外すと節の外を読む） */
+            struct sec t;
+            if (find_sec(blob, d->blob_len, "pitch", &t) == 0) {
+                if (t.len < 4u) return JDICT_ERR_USER;
+                const uint32_t np = rd32(t.p);
+                if ((uint64_t)4u + 8ull * np > t.len) return JDICT_ERR_USER;
+                const uint32_t body_len = t.len - 4u - 8u * np;
+                for (uint32_t i = 0; i < np; i++) {
+                    const uint8_t *e = t.p + 4u + 8u * i;
+                    const uint32_t ent = rd24(e), m = e[3], off = rd32(e + 4);
+                    if (m == 0u || ent >= d->n_entries) return JDICT_ERR_USER;
+                    if (i > 0 && ent <= rd24(e - 8)) return JDICT_ERR_USER;
+                    if ((uint64_t)off + (m + 3u) / 4u > body_len) return JDICT_ERR_USER;
+                }
+                d->pitch_idx = t.p + 4u;
+                d->n_pitch = np;
+                d->pitch_body = t.p + 4u + 8u * np;
+            }
+        }
 #if !defined(JDICT_TEST_WEAK) || !JDICT_TEST_WEAK
         {
             struct sec t;
@@ -1548,4 +1569,22 @@ int jdict_analyze_ex2(const jdict_t *d, const jdict_t *user, const uint8_t *key,
 int jdict_analyze_nocost(const jdict_t *d, const uint8_t *key, size_t key_n,
                       void *arena, size_t arena_n, jdict_token_t *out, int max_out) {
     return analyze_impl(d, NULL, key, key_n, arena, arena_n, out, max_out, 0, 0);
+}
+
+int jdict_user_pitch(const jdict_t *u, uint32_t entry, uint8_t *code, int cap) {
+    if (!u || !u->pitch_idx) return 0;
+    uint32_t lo = 0, hi = u->n_pitch;
+    while (lo < hi) {
+        const uint32_t mid = lo + (hi - lo) / 2u;
+        const uint32_t ent = rd24(u->pitch_idx + 8u * mid);
+        if (ent < entry) lo = mid + 1u; else hi = mid;
+    }
+    if (lo >= u->n_pitch) return 0;
+    const uint8_t *e = u->pitch_idx + 8u * lo;
+    if (rd24(e) != entry) return 0;
+    const int m = e[3];
+    if (m > cap) return -1;
+    const uint8_t *b = u->pitch_body + rd32(e + 4);
+    for (int j = 0; j < m; j++) code[j] = (uint8_t)((b[j / 4] >> (2 * (j % 4))) & 3u);
+    return m;
 }

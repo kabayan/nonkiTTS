@@ -78,15 +78,46 @@ void nonki_pf_parse(const nonki_pf_vocab *v, const char *feat, nonki_pf_word *w)
         w->col[2] = (uint8_t)nonki_pf_lookup(v ? v->s[2] : NULL, v ? v->nb[2] : 0, p, n);
 }
 
-int nonki_pf_expand(const nonki_pf_word *w, int nw, const int32_t *ids, int n_ids, void *scratch, size_t scratch_n, uint8_t *out) {
-    memset(out, 0, (size_t)n_ids * NONKI_PF_NCOL);
+/* 語の並びと ids のモーラ表を突き合わせる（nonki_pf_expand と nonki_pitch_expand で共通）。
+ * モーラの数を返す（語のモーラの数の合計と合わなければ 0 ではなく -3、ids が読めない・scratch が足りなければ -1）。 */
+static int pf_moras(const nonki_pf_word *w, int nw, const int32_t *ids, int n_ids, void *scratch, size_t scratch_n, nonki_mora **mo_out) {
     nonki_mora *mo = (nonki_mora *)scratch;
     const size_t cap = scratch_n / sizeof(nonki_mora);
     const int M = nonki_build_moras(ids, n_ids, mo, cap > 32767u ? 32767 : (int)cap, NULL);
     if (M < 0) return -1;
     long total = 0;
     for (int i = 0; i < nw; ++i) total += w[i].n_mora;
+    if (total != M) return -3;
+    *mo_out = mo;
+    return M;
+}
+
+int nonki_pitch_expand(const uint16_t *wm, int nw, const uint16_t *ps, const uint8_t *pn, const uint8_t *pool,
+                       const int32_t *ids, int n_ids, void *scratch, size_t scratch_n, uint8_t *out) {
+    memset(out, 0, (size_t)n_ids);
+    nonki_mora *mo = (nonki_mora *)scratch;
+    const size_t cap = scratch_n / sizeof(nonki_mora);
+    const int M = nonki_build_moras(ids, n_ids, mo, cap > 32767u ? 32767 : (int)cap, NULL);
+    if (M < 0) return -1;
+    long total = 0;
+    for (int i = 0; i < nw; ++i) total += wm[i];
     if (total != M) return 0;
+    int wi = 0, j = 0;
+    for (int m = 0; m < M; ++m) {
+        while (j >= wm[wi]) { ++wi; j = 0; }            /* 合計が M なので wi は nw を越えない */
+        const uint8_t c = (pn[wi] && j < pn[wi]) ? pool[ps[wi] + j] : 0;
+        for (int t = mo[m].a; t <= mo[m].b; ++t) out[t] = c;
+        ++j;
+    }
+    return 1;
+}
+
+int nonki_pf_expand(const nonki_pf_word *w, int nw, const int32_t *ids, int n_ids, void *scratch, size_t scratch_n, uint8_t *out) {
+    memset(out, 0, (size_t)n_ids * NONKI_PF_NCOL);
+    nonki_mora *mo = NULL;
+    const int M = pf_moras(w, nw, ids, n_ids, scratch, scratch_n, &mo);
+    if (M == -3) return 0;
+    if (M < 0) return -1;
     int wi = 0, j = 0;
     for (int m = 0; m < M; ++m) {
         while (j >= w[wi].n_mora) { ++wi; j = 0; }      /* total == M なので wi は nw を越えない */

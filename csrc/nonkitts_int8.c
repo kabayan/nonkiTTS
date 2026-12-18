@@ -92,20 +92,40 @@ int32_t nonki_dot_i8_pie(const int8_t *a, const int8_t *b, int n) {
     const int8_t *pa = a, *pb = b;
     const int k = n >> 4;
     if (k <= 0) return 0;      /* ⚠️ 無いと締めの 1 組が未初期化の q0/q1 を掛ける */
+#if defined(NONKI_PIE_DOT_BRANCH_LOOP) && NONKI_PIE_DOT_BRANCH_LOOP
+    /* StackChan の 64 KiB D-cache の構成では、この広幅のハードウェアループが落ちた。
+     * 旗が無ければ上のとおり loopnez（AtomS3R の出荷の形）のまま。 */
+    int left = k - 1;
+#else
     const int km1 = k - 1;
+#endif
     __asm__ volatile(
         "ee.zero.accx                                   \n"
         "ee.vld.128.ip q0, %[pa], 16                    \n"
         "ee.vld.128.ip q1, %[pb], 16                    \n"
+#if defined(NONKI_PIE_DOT_BRANCH_LOOP) && NONKI_PIE_DOT_BRANCH_LOOP
+        "beqz %[left], 1f                               \n"
+        "2:                                             \n"
+        "  ee.vmulas.s8.accx.ld.ip q0, %[pa], 16, q0, q1\n"
+        "  ee.vld.128.ip q1, %[pb], 16                  \n"
+        "  addi %[left], %[left], -1                   \n"
+        "  bnez %[left], 2b                            \n"
+#else
         "loopnez %[km1], 1f                             \n"
         "  ee.vmulas.s8.accx.ld.ip q0, %[pa], 16, q0, q1\n"
         "  ee.vld.128.ip q1, %[pb], 16                  \n"
         "  nop                                          \n"   /* ⚠️ 上の注記。消さない */
+#endif
         "1:                                             \n"
         "ee.vmulas.s8.accx q0, q1                       \n"
         "ee.srs.accx %[out], %[sh], 0                   \n"
+#if defined(NONKI_PIE_DOT_BRANCH_LOOP) && NONKI_PIE_DOT_BRANCH_LOOP
+        : [out] "=&a"(out), [pa] "+&a"(pa), [pb] "+&a"(pb), [left] "+&a"(left)
+        : [sh] "a"(0)
+#else
         : [out] "=&a"(out), [pa] "+&a"(pa), [pb] "+&a"(pb)
         : [km1] "a"(km1), [sh] "a"(0)
+#endif
         : "memory");
     return out;
 }
@@ -165,12 +185,35 @@ int32_t nonki_dot_i8_pie(const int8_t *a, const int8_t *b, int n) {
                         "ee.vld.128.ip q" #a ", %[pa], 16\n"
 /* 中間レーン: q#w · q#a を溜めつつ、次のレーンを q#u に読む（u は w とも a とも別） */
 #define WS_MID(w, a, u) "ee.vmulas.s8.accx.ld.ip q" #u ", %[pa], 16, q" #w ", q" #a "\n"
+#if defined(NONKI_PIE_WS80_SPLIT) && NONKI_PIE_WS80_SPLIT
+/* 重み常駐の 80 レーン（cinp = 80。case 5）では、ロード付き積和（WS_MID）の ACCX が StackChan の二コアでずれた
+ * 。ロードと積和を別の命令にした形。`-DNONKI_PIE_WS80_SPLIT=1` のときだけ使う */
+#define WS_MID_SPLIT(w, a, u) "ee.vmulas.s8.accx q" #w ", q" #a "\n" \
+                              "ee.vld.128.ip q" #u ", %[pa], 16\n"
+#endif
 /* 最終レーン: 読まずに掛けて、40 bit の accx を int32 に落として out[] へ */
 #define WS_TAIL(w, a)   "ee.vmulas.s8.accx q" #w ", q" #a "\n" \
                         "ee.srs.accx %[tp], %[z], 0\n" \
                         "s32i %[tp], %[po], 0\n" \
                         "addi %[po], %[po], 4\n"
 
+#if defined(NONKI_PIE_DOT_BRANCH_LOOP) && NONKI_PIE_DOT_BRANCH_LOOP
+/* `-DNONKI_PIE_DOT_BRANCH_LOOP=1` のときは、この重み常駐の経路の loopnez も分岐ループにする（`nonki_dot_i8_pie` と同じ旗）。
+ * StackChan の二コア実測で、この経路の PIE 積和が int32 の負側飽和値を返した。分岐ループでは短文・長文各 5 回の PCM が
+ * 揃い、定常合成時間も同水準だった（StackChan のビルドでは常に入っていた）。
+ * ⚠️ 本体を必ず 1 回は走らせるので `n >= 1` が前提（呼び出し側が n <= 0 を先に返す）。n はここで 0 まで減る */
+#define WS_ASM(LOADW, BODY)                                                     \
+    __asm__ volatile(                                                          \
+        LOADW                                                                  \
+        "1:\n"                                                                 \
+        BODY                                                                   \
+        "addi %[n], %[n], -1\n"                                                 \
+        "bnez %[n], 1b\n"                                                       \
+        : [pa] "+&a"(pa), [pw] "+&a"(pw), [po] "+&a"(po), [tp] "=&a"(tp),      \
+          [n] "+&a"(n)                                                         \
+        : [z] "a"(0)                                                           \
+        : "memory")
+#else
 #define WS_ASM(LOADW, BODY)                                                    \
     __asm__ volatile(                                                          \
         LOADW                                                                  \
@@ -180,6 +223,7 @@ int32_t nonki_dot_i8_pie(const int8_t *a, const int8_t *b, int n) {
         : [pa] "+&a"(pa), [pw] "+&a"(pw), [po] "+&a"(po), [tp] "=&a"(tp)       \
         : [n] "a"(n), [z] "a"(0)                                               \
         : "memory")
+#endif
 
 /* 重み行 `w`（cinp バイト、16 B 境界）と、連続する `n` フレームの活性化
  * `a`（[n][cinp]、16 B 境界）の内積を `out[0..n)` に書く。
@@ -211,9 +255,15 @@ static int nonki_dot_rows_i8_pie(int32_t *out, const int8_t *w, const int8_t *a,
                WS_TAIL(3, 5));
         break;
     case 5:
+#if defined(NONKI_PIE_WS80_SPLIT) && NONKI_PIE_WS80_SPLIT
+        WS_ASM(WS_LDW(0) WS_LDW(1) WS_LDW(2) WS_LDW(3) WS_LDW(4),
+               WS_HEAD(5) WS_MID_SPLIT(0, 5, 6) WS_MID_SPLIT(1, 6, 5)
+               WS_MID_SPLIT(2, 5, 6) WS_MID_SPLIT(3, 6, 5) WS_TAIL(4, 5));
+#else
         WS_ASM(WS_LDW(0) WS_LDW(1) WS_LDW(2) WS_LDW(3) WS_LDW(4),
                WS_HEAD(5) WS_MID(0, 5, 6) WS_MID(1, 6, 5) WS_MID(2, 5, 6)
                WS_MID(3, 6, 5) WS_TAIL(4, 5));
+#endif
         break;
     case 6:
         WS_ASM(WS_LDW(0) WS_LDW(1) WS_LDW(2) WS_LDW(3) WS_LDW(4) WS_LDW(5),
@@ -823,9 +873,21 @@ static void oc_run(void *cp, int o0, int o1) {
     }
 }
 
+/* `-DNONKI_HOUT_QX_SCRATCH=1`: W8A8 の入力の量子化 qx の置き場を、呼び出し側の領域（`nonki_conv1d_wr_oc_with_qx` の qx_scratch）にできる。
+ * 旗が無ければ本体は従来の `nonki_conv1d_wr_oc` そのまま（qx は arena から取る）。 */
+#if defined(NONKI_HOUT_QX_SCRATCH) && NONKI_HOUT_QX_SCRATCH
+static nonki_status conv1d_wr_oc(float *y, const float *x, nonki_wref W, const float *b,
+                                int cin, int cout, int ksz, int T, int t0, int t1,
+                                nonki_arena *a, int8_t *qx_scratch)
+#else
 nonki_status nonki_conv1d_wr_oc(float *y, const float *x, nonki_wref W, const float *b,
                               int cin, int cout, int ksz, int T, int t0, int t1,
-                              nonki_arena *a) {
+                              nonki_arena *a)
+#endif
+{
+#if defined(NONKI_HOUT_QX_SCRATCH) && NONKI_HOUT_QX_SCRATCH && !NONKI_INT8_ACT
+    (void)qx_scratch;            /* W8A32 の構成には量子化の入力が無い */
+#endif
     if (!g_oc_par || cout < 2)   /* 分割しない = 既存の入口そのもの */
         return nonki_conv1d_wr(y, x, W, b, cin, cout, ksz, T, t0, t1, a);
     if (t0 < 0 || t1 > T || t0 > t1) return NONKI_ERR_SHAPE;
@@ -839,7 +901,13 @@ nonki_status nonki_conv1d_wr_oc(float *y, const float *x, nonki_wref W, const fl
     if (!W.f32) {
         if (!a) return NONKI_ERR_ARENA;
         /* 確保は nonki_conv1d_wr と同じ寸法・同じ順（arena の見積りが変わらない） */
+#if defined(NONKI_HOUT_QX_SCRATCH) && NONKI_HOUT_QX_SCRATCH
+        /* qx_scratch が渡されたとき（`nonki_conv1d_wr_oc_with_qx` だけ）は、qx だけ呼び出し側の領域を使う */
+        int8_t *qx = qx_scratch ? qx_scratch :
+            (int8_t *)nonki_alloc(a, NONKI_ALIGN16((size_t)cin) * (size_t)T);
+#else
         int8_t *qx = (int8_t *)nonki_alloc(a, NONKI_ALIGN16((size_t)cin) * (size_t)T);
+#endif
         float *sx = (float *)nonki_alloc(a, sizeof(float) * (size_t)T);
         if (!qx || !sx) { a->used = mark; return NONKI_ERR_ARENA; }
         /* 量子化は **ここで 1 回だけ**。2 つの範囲は読むだけ */
@@ -862,6 +930,21 @@ nonki_status nonki_conv1d_wr_oc(float *y, const float *x, nonki_wref W, const fl
     if (a) a->used = mark;
     return NONKI_OK;
 }
+
+#if defined(NONKI_HOUT_QX_SCRATCH) && NONKI_HOUT_QX_SCRATCH
+nonki_status nonki_conv1d_wr_oc(float *y, const float *x, nonki_wref W, const float *b,
+                              int cin, int cout, int ksz, int T, int t0, int t1,
+                              nonki_arena *a) {
+    return conv1d_wr_oc(y, x, W, b, cin, cout, ksz, T, t0, t1, a, NULL);
+}
+
+nonki_status nonki_conv1d_wr_oc_with_qx(float *y, const float *x, nonki_wref W, const float *b,
+                                      int cin, int cout, int ksz, int T, int t0, int t1,
+                                      nonki_arena *a, int8_t *qx_scratch, size_t qx_bytes) {
+    if (qx_bytes < NONKI_ALIGN16((size_t)cin) * (size_t)T) qx_scratch = NULL;
+    return conv1d_wr_oc(y, x, W, b, cin, cout, ksz, T, t0, t1, a, qx_scratch);
+}
+#endif
 
 /* GELU（要素ごと）を行 [0, rows) で 2 つの実行者に割る。各要素は自分だけを読み書きするので
  * 分割しても値は同じ。分割が差し込まれていなければ `nonki_gelu` をそのまま呼ぶ。 */

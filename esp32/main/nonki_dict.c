@@ -171,6 +171,16 @@ static void unmap_part(nonki_map_t *m) {
     m->mapped = false;
 }
 
+const void *nonki_dict_map(size_t *size) {
+    const esp_partition_t *part = esp_partition_find_first(
+        ESP_PARTITION_TYPE_DATA, NONKI_DICT_PART_SUBTYPE, NONKI_DICT_PART_LABEL);
+    const void *ptr = NULL;
+    if (!part) { ESP_LOGE(TAG, "パーティション '%s' が無い", NONKI_DICT_PART_LABEL); return NULL; }
+    if (!map_part(part, &s_dict_map, &ptr)) return NULL;
+    *size = part->size;
+    return ptr;
+}
+
 bool nonki_dict_open(jdict_t *d) {
     const esp_partition_t *part = esp_partition_find_first(
         ESP_PARTITION_TYPE_DATA, NONKI_DICT_PART_SUBTYPE, NONKI_DICT_PART_LABEL);
@@ -342,7 +352,10 @@ void nonki_dict_close(void) {
  *     +0   "SUD1"（4 B）
  *     +4   blob 長（u32 LE）
  *     +8   blob の SHA-256（32 B）
- *     +40  予約（0 埋め。64 B 境界まで）
+ *     +40  喋り方の id（24 B。ASCII、残りは 0 埋め。DLS-665）。build-flags.json の userdicts[].id と同じ
+ *          英小文字と数字 1〜20 字（例: kansai）。全部 0 = 指定なし = 標準語（standard と同じ扱い）。
+ *          ⚠️ **ほかの用途に使わない**（端末の決まり文句をその喋り方にするために読む）。
+ *          SHA-256 は blob だけのもので、ここは守らない。下の open も見ない（知らない値でも辞書は開く）
  *     +64  K1D1 の blob（DictBlob.build(..., keys=本辞書の KeyCodec) で作ったもの）
  * ⚠️ **失敗してもユーザー辞書だけを使わずに続ける**（本辞書・漢字経路には連動させない）。
  *    呼び出し側（main.c）は g_dict_ok と別のフラグで持つ。 */

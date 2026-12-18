@@ -13,6 +13,23 @@
 #include <stdio.h>
 #include <string.h>
 
+/* 予測器の GRU の再帰重みを呼び出し側の領域（内部 SRAM）に借りる（`-DNONKI_GRU_RECURRENT_SRAM=1`。既定 0 = 借りない）。
+ * 借りるのは int8 の重み（NONKI_INT8_ACT）のときだけ。確保関数は nonki_mora_f0_set_recurrent_allocator（mora_f0.h）で渡す。
+ * ⚠️ 旗はコア（このファイル）と、setter を呼ぶ側（ESP32 の nk_tts.c など）の両方に渡すこと。コアだけに渡すと確保関数が
+ *    渡されず従来のまま（PCM は同じ）、呼ぶ側だけに渡すと setter が無くリンクで止まる。
+ * 旗が無ければこのファイルは今までと同じ（setter も無い）。 */
+#if defined(NONKI_GRU_RECURRENT_SRAM) && NONKI_GRU_RECURRENT_SRAM
+#define NONKI_GRU_SRAM 1                 /* setter を持つ */
+#else
+#define NONKI_GRU_SRAM 0
+#endif
+#if NONKI_GRU_SRAM && NONKI_INT8_ACT
+#define NONKI_GRU_SRAM_USE 1             /* int8 の重みのとき、実際に借りる */
+#include "nonkitts_int8.h"               /* NONKI_W_STRIDE（片方向の再帰重みの大きさ） */
+#else
+#define NONKI_GRU_SRAM_USE 0
+#endif
+
 /* ⚠️ **移植性。** `M_PI` は C99 の <math.h> に無い（POSIX の拡張）。
  * macOS では既定で見えるが、**Linux + glibc の厳密 `-std=c99` では見えない**。
  * `bench.c` と同じ形で自前に持つ（C-033 / CI が Linux で見つけた）。 */
@@ -563,6 +580,15 @@ nonki_status nonki_run_pred_ex(const nonki_weights *w, nonki_arena *a,
  * 行列の積は nonki_conv1d_w（k = 1、T = 1）に通すので、重みが int8 なら他の層と同じ量子化の経路に載る。
  * 前からの h は [T][H] を残し、後ろからの歩で頭まで通す（後ろからの h は 1 歩ぶんしか持たない）。 */
 static const char *const kPfName[NONKI_PF_NCOL] = { "wb", "pos", "cform", "chain", "acc" };
+#if NONKI_GRU_SRAM
+static void *(*g_mora_recurrent_alloc)(size_t);
+static void (*g_mora_recurrent_release)(void *);
+
+void nonki_mora_f0_set_recurrent_allocator(void *(*alloc)(size_t), void (*release)(void *)) {
+    g_mora_recurrent_alloc = alloc && release ? alloc : NULL;
+    g_mora_recurrent_release = release;
+}
+#endif
 
 int nonki_pred_is_gru(const nonki_weights *w) {
     uint32_t dt = 0, d[4] = {0, 0, 0, 0};
@@ -650,23 +676,56 @@ nonki_status nonki_run_pred_gru(const nonki_weights *w, nonki_arena *a, const in
     if (!x || !hf || !xc || !gi || !gh || !h || !cat || !o4) return NONKI_ERR_ARENA;
     NONKI_TRY(dstack_run(w, a, &ds, vocab, ids, T, x, NONKI_PRED_K, NONKI_PRED_GRU_HALO, 1, 1, (nfe || pf) ? &fe : NULL));
 
+#if NONKI_GRU_SRAM_USE
+    /* 片方向の再帰重みだけ内蔵 SRAM に置く（確保できなければ元の重みを使う）。予測の間だけ借りる。
+     * 失敗で抜けるときも借りた領域を返すので、NONKI_TRY ではなく done に飛ぶ */
+    nonki_status status = NONKI_OK;
+    const size_t recurrent_bytes = (size_t)(3 * H) * NONKI_W_STRIDE(H);
+    int8_t *recurrent = NULL;
+    const uint32_t recurrent_shape = NONKI_SHP(3 * H, H, 1);
+    if (g_mora_recurrent_alloc && wh[0].q && wh[1].q &&
+        wh[0].shp == recurrent_shape && wh[1].shp == recurrent_shape) {
+        recurrent = g_mora_recurrent_alloc(recurrent_bytes);
+    }
+    if (recurrent) {
+        memcpy(recurrent, wh[0].q, recurrent_bytes);
+        wh[0].q = recurrent;
+    }
+#define NONKI_GRU_TRY(expr) do { status = (expr); if (status != NONKI_OK) goto done; } while (0)
+#else
+#define NONKI_GRU_TRY(expr) NONKI_TRY(expr)
+#endif
     memset(h, 0, sizeof(float) * (size_t)H);
     for (int t = 0; t < T; ++t) {
         for (int c = 0; c < W; ++c) xc[c] = x[(size_t)c * (size_t)T + (size_t)t];
-        NONKI_TRY(gru_step(h, xc, wi[0], wh[0], bi[0], bh[0], W, H, gi, gh, a));
+        NONKI_GRU_TRY(gru_step(h, xc, wi[0], wh[0], bi[0], bh[0], W, H, gi, gh, a));
         memcpy(hf + (size_t)t * (size_t)H, h, sizeof(float) * (size_t)H);
     }
+#if NONKI_GRU_SRAM_USE
+    if (recurrent) {                     /* 後ろからの重みは、同じ領域に上書きして使い回す */
+        memcpy(recurrent, wh[1].q, recurrent_bytes);
+        wh[1].q = recurrent;
+    }
+#endif
     memset(h, 0, sizeof(float) * (size_t)H);
     for (int t = T - 1; t >= 0; --t) {
         for (int c = 0; c < W; ++c) xc[c] = x[(size_t)c * (size_t)T + (size_t)t];
-        NONKI_TRY(gru_step(h, xc, wi[1], wh[1], bi[1], bh[1], W, H, gi, gh, a));
+        NONKI_GRU_TRY(gru_step(h, xc, wi[1], wh[1], bi[1], bh[1], W, H, gi, gh, a));
         memcpy(cat, hf + (size_t)t * (size_t)H, sizeof(float) * (size_t)H);
         memcpy(cat + H, h, sizeof(float) * (size_t)H);
-        NONKI_TRY(nonki_conv1d_w(o4, cat, hw, hb, 2 * H, NONKI_PRED_OUT, 1, 1, a));
+        NONKI_GRU_TRY(nonki_conv1d_w(o4, cat, hw, hb, 2 * H, NONKI_PRED_OUT, 1, 1, a));
         for (int c = 0; c < NONKI_PRED_OUT; ++c) out[(size_t)c * (size_t)T + (size_t)t] = o4[c];
     }
+#undef NONKI_GRU_TRY
+#if NONKI_GRU_SRAM_USE
+done:
+    if (recurrent) g_mora_recurrent_release(recurrent);
+    a->used = mark;
+    return status;
+#else
     a->used = mark;
     return NONKI_OK;
+#endif
 }
 
 nonki_status nonki_run_pred(const nonki_weights *w, nonki_arena *a,
@@ -835,11 +894,18 @@ static nonki_status run_acoustic(const nonki_weights *w, nonki_arena *a,
         int32_t *bnd = (int32_t *)nonki_alloc(a, sizeof(int32_t) * ((size_t)L + 1));
         float *fin = (float *)nonki_alloc(a, sizeof(float) * 3 * (size_t)T);
         if (!mo || !mf || !bnd || !fin) return NONKI_ERR_ARENA;
+        uint16_t *fe = NULL;                               /* DLS-527: mora.qext の blob だけ（無い blob は arena が変わらない） */
+        if (nonki_mora_qext(w)) {
+            if (nonki_weights_vocab(w) == NONKI_VOCAB_EN) return NONKI_ERR_SHAPE;
+            fe = (uint16_t *)nonki_alloc(a, sizeof(uint16_t) * (size_t)cap);
+            if (!fe) return NONKI_ERR_ARENA;
+        }
         int M = 0;
         NONKI_TRY(nonki_mora_f0_prepare(w, a, ids, L, mo, mf, cap, &M));
+        if (fe) nonki_mora_frame_ends(ids, L, mo, M, fe);
         bnd[0] = 0;
         for (int i = 0; i < L; ++i) bnd[i + 1] = bnd[i] + d[i];
-        NONKI_TRY(nonki_mora_frame_input(mo, mf, M, bnd, L, 0, T, fin));
+        NONKI_TRY(nonki_mora_frame_input(mo, fe, mf, M, bnd, L, 0, T, fin));
         nonki_mora_fp_add(nonki_mora_fp_weight(w), hf, T, T, fin);
     }
 

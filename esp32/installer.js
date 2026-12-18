@@ -9,21 +9,29 @@ function update() {
   $('connect').disabled = !supported || !!loader || busy || bluetooth;
   $('disconnect').disabled = !transport || busy;
   $('write').disabled = !plan || !loader || busy;
-  for (const input of document.querySelectorAll('[name=voice]')) input.disabled = busy;
+  $('voice').disabled = busy;
 }
 function changedUSB(active) { window.dispatchEvent(new CustomEvent('nonki-usb', { detail: active })); }
 window.addEventListener('nonki-bluetooth', e => { bluetooth = e.detail; update(); });
 if (!supported) { $('support').hidden = false; $('support').textContent = '書き込みには PC の Chrome / Edge と HTTPS 接続が必要です。'; }
-fetch('./firmware.json').then(r => r.json()).then(m => { $('version').textContent = '配布する版: ' + m.version; }).catch(error);
-for (const input of document.querySelectorAll('[name=voice]')) input.onchange = () => {
+fetch('./firmware.json').then(r => r.json()).then(m => {
+  $('version').textContent = '配布する版: ' + m.version;
+  for (const [lang, title] of [['ja', '日本語の声'], ['en', '英語の声']]) {
+    const group = document.createElement('optgroup');
+    group.label = title;
+    for (const [id, v] of Object.entries(m.voices)) if (v.lang === lang) group.append(new Option(v.label, id));
+    $('voice').append(group);
+  }
+}).catch(error);
+$('voice').onchange = () => {
   plan = null; $('prepared').textContent = '声を変更しました。ファームウェアを準備してください。'; update();
 };
 $('prepare').onclick = async () => {
   busy = true; plan = null; $('error').hidden = true; update();
   try {
-    plan = await loadFirmware(document.querySelector('[name=voice]:checked').value,
+    plan = await loadFirmware($('voice').value,
       (n, total) => { $('prepared').textContent = 'ファイルを取得・照合中: ' + n + ' / ' + total; });
-    $('prepared').textContent = plan.label + ' / ' + plan.version + ' — 5 ファイルの照合が完了しました。';
+    $('prepared').textContent = plan.label + ' / ' + plan.version + ' — ' + plan.files.length + ' ファイルの照合が完了しました。';
   } catch (e) { error(e); } finally { busy = false; update(); }
 };
 $('connect').onclick = async () => {
@@ -81,6 +89,8 @@ $('overwrite-dialog').addEventListener('close', async () => {
     }
     $('progress').value = 100;
     $('status').textContent = selected.label + ' の書き込みが完了しました。端末を再起動します。';
+    $('ble-text').value = selected.lang === 'en' ? 'Would you like a cup of tea?' : '今日は良い天気ですね。';
+    $('ble-text').dispatchEvent(new Event('input'));
     await disconnect();
   } catch (e) {
     error(e); $('status').textContent = '書き込みが中断されました。ケーブルと接続を確認し、全体を再実行してください。';

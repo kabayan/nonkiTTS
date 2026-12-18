@@ -20,6 +20,7 @@
 #define NONKITTS_STREAM_H
 
 #include "nonkitts.h"
+#include "mora_f0.h"      /* nonki_mora_f0（歌の入口 nonki_sing_ctl が持つ） */
 
 /* 1 回に出すフレーム数。メモリと呼び出し回数の折衷（D-029）。
  * ⚠️ 最適化していない。実機で測ってから調整する */
@@ -39,6 +40,45 @@
 /* 受容野（実測 / D-029）。⚠️ **旧記述の acoustic ±10 は c1 だけ数えた誤り** */
 #define NONKI_HALO_AC   20   /* (c1 k=5 + c2 k=5) × 5 段 */
 #define NONKI_HALO_DEC  16   /* inp k=3 + dw k=7 × 5 段 */
+
+/* --- 歌わせるための入口（DLS-580。sing32 の patch_core.py が写しに当てていたグローバル変数 nonki_sing_* の置き換え）-----------
+ * 1 つの構造体 nonki_sing_ctl を呼び出し側が持ち、ストリームにはそのポインタだけを渡す（コピーしない）。
+ * **何も渡さなければ（NULL）コアは今までと同じ動作で、PCM は 1 bit も変わらない**（グローバル変数は 1 つも無い）。
+ * 渡し方は 2 つ:
+ *   nonki_stream_init_sing   init に渡す。**init の中で使う欄**（plan_cb / d / mora）はこちらでしか効かない
+ *                            （長さ d̂・全体のフレーム数・モーラ F0 は init の中で決まるため）。nonki_stream_init_bf は sing = NULL のこれ。
+ *   nonki_stream_set_sing    init の後に差し替える / NULL で外す。**pull の間に読む欄**（f0 / voiced / pos_hold / pos_lo / *_dump）だけを見る
+ *                            （init が使い終わった欄は見ない）。init の直後・最初の pull の前に呼ぶのが普通で、途中で呼んでも安全
+ *                            （次に使うフレームから効く。すでに出たフレームは変わらない）。
+ * ⚠️ 構造体は**呼び出し側が発話が終わるまで保持する**。欄の中身は呼び出しのたびに読み直す（plan_cb が init の中で f0 / mora などを埋めてよい）。
+ * ⚠️ 欄の指す配列も同じく発話が終わるまで保持する。f0 / voiced / *_dump の添字は絶対フレーム番号 p（0 <= p < n_frames）。 */
+typedef struct nonki_sing_ctl {
+    /* --- init の中で使う欄 --- */
+    /* 長さの予測（d̂）の直後に呼ばれる。d_hat[n_ids]（フレーム数）をその場で書き換えてよい。戻った後、1 未満の値は 1 に直して合計を n_frames にする。
+     * plan_ctx は呼び出し側の好きなもの（コールバックが f0 / mora / pos_hold などの欄を埋める先の構造体など） */
+    void (*plan_cb)(void *ctx, const int32_t *ids, int32_t n_ids, int32_t *d_hat);
+    void *plan_ctx;
+    /* 非 NULL なら d̂ をこの値で置き換える（plan_cb の後。1 未満は 1）。長さは n_ids */
+    const int32_t *d;
+    /* モーラごとの高さの入力（予測器の出力）を置き換える: 先頭の min(モーラ数, mora_n) 個。予測の後・声の高さのずらしの前。
+     * 案 c の blob（pred.* と acoustic.fp がある声）だけで効く */
+    const nonki_mora_f0 *mora;
+    int32_t mora_n;
+
+    /* --- pull の間に読む欄（NONKI_G_EXCITE=1 のビルドの F0 ヘッドの欄は、励起の無いビルドでは使われない）--- */
+    /* フレームごとの高さ（Hz）。0 より大きいフレームだけ、F0 ヘッドの ln F0 をこの値の ln で置き換える（疑問文の上がりの前）。f0_n フレームぶん */
+    const float *f0;
+    int32_t f0_n;
+    /* フレームごとの有声の強制。1 のフレームは F0 ヘッドの判定に関わらず有声にする（f0 が非 NULL のときだけ。f0_n フレームぶん） */
+    const unsigned char *voiced;
+    /* 音素内位置の埋め込みの引き方。pos_hold > 0 なら、位置が pos_hold を越えたフレームは pos_hold の埋め込みを引く（長く伸ばした母音が
+     * 学習で見ていない位置を引いて途切れるのを防ぐ）。0 < pos_lo < pos_hold ならそこで止めっぱなしにせず pos_lo〜pos_hold を往復する。0 = 元のまま */
+    int32_t pos_hold, pos_lo;
+    /* 非 NULL なら F0 ヘッドが出した ln F0 と有声の判定（f0 / voiced で置き換える前の値）を [0, dump_n) のフレームについてここに書く */
+    float *f0_dump;
+    unsigned char *v_dump;
+    int32_t dump_n;
+} nonki_sing_ctl;
 
 typedef struct {
     const nonki_weights *w;
@@ -63,6 +103,17 @@ typedef struct {
      * **段ごとに切り分けるため**。本番では NULL */
     float *dbg_c;
     int32_t dbg_cap;
+
+    /* hout（出力投影）の W8A8 入力の置き場。呼び出し側が init の**後**に、16 B 境界の領域（内部 SRAM など）とその大きさを入れる
+     * （init が 0 に戻す。0 = 使わない）。読むのは `-DNONKI_HOUT_QX_SCRATCH=1` のコアだけ。要る大きさは
+     * ALIGN16(NONKI_DEC_HEAD) * NONKI_CHUNK で、足りなければ今までどおり arena を使う（PCM は同じ）。領域は発話が終わるまで保つこと。
+     * ⚠️ 既存のメンバのオフセットを変えないよう、構造体の最後に置く（旗が無くても持つ: 呼ぶ側が旗の有無で書き分けずに済む） */
+    int8_t *hout_qx;
+    size_t hout_qx_bytes;
+
+    /* 歌わせるための入口（nonki_sing_ctl。NULL = 使わない）。呼び出し側の構造体を指すだけ（arena は増えない）。
+     * nonki_stream_init_sing / nonki_stream_set_sing が入れる。init が NULL に戻す。構造体の最後に置く（既存のメンバのオフセットを変えない） */
+    const nonki_sing_ctl *sing;
 } nonki_stream;
 
 /* パイプライン全体の遅延（フレーム）。**受容野の合計**（D-029）:
@@ -110,6 +161,17 @@ nonki_status nonki_stream_init_bf(nonki_stream *st, const nonki_weights *w,
                                 nonki_arena *a, const int32_t *ids, int32_t n_ids,
                                 float s_v, const float *bf);
 
+/* 歌の入口つきの初期化（DLS-580）。`sing == NULL` なら nonki_stream_init_bf と同じ。`sing` は発話が終わるまで保持する（上の nonki_sing_ctl の注記）。
+ * 戻り値: init_bf と同じ / 欄の値が不正なら NONKI_ERR_RANGE（f0_n・mora_n・dump_n が負、f0_dump だけ在って v_dump が無い）/
+ *         励起の無いビルド（NONKI_G_EXCITE=0）で f0・voiced・f0_dump を渡したら NONKI_ERR_MISSING（F0 ヘッドが無い）。 */
+nonki_status nonki_stream_init_sing(nonki_stream *st, const nonki_weights *w,
+                                  nonki_arena *a, const int32_t *ids, int32_t n_ids,
+                                  float s_v, const float *bf, const nonki_sing_ctl *sing);
+
+/* init の後に歌の入口を差し替える / NULL で外す。見るのは pull の間に読む欄だけ（plan_cb・d・mora は init が使い終わっている）。
+ * 戻り値: NONKI_OK / 欄の値が不正なら NONKI_ERR_RANGE（何も変えない）/ 励起の無いビルドで F0 の欄を渡したら NONKI_ERR_MISSING（何も変えない）。 */
+nonki_status nonki_stream_set_sing(nonki_stream *st, const nonki_sing_ctl *sing);
+
 /* 次のチャンクを取り出す。`*n_out` が 0 になったら発話の終わり。
  * `pcm` は少なくとも NONKI_CHUNK * NONKI_HOP サンプルぶん必要 */
 nonki_status nonki_stream_pull(nonki_stream *st, float *pcm, int32_t *n_out);
@@ -128,6 +190,18 @@ nonki_status nonki_stream_pull(nonki_stream *st, float *pcm, int32_t *n_out);
  *    n=0 が返る最後の呼び出しで退けるので、ループを抜けた後の値は正しい。
  * ⚠️ **サンプル列はコピー版と bit 一致する**（`make -C csrc pullptr` の G-PP1〜3）。 */
 nonki_status nonki_stream_pull_ptr(nonki_stream *st, const float **pcm, int32_t *n_out);
+
+#if defined(NONKI_SPEC_ASYNC) && NONKI_SPEC_ASYNC
+/* `-DNONKI_SPEC_ASYNC=1` のコアだけが持つ（旗が無ければ関数も無い）。実行者に渡したままのスペクトル側の仕事の終わりを待つ。
+ * 発話を最後まで pull せずに捨てる（中断・エラー）呼び出し側は、arena を使い回す前に必ず呼ぶ。
+ * 返り値は待った仕事の数（0 か 1）。中断の試験で、渡したままの仕事が残っていたかをログに出すのに使う */
+int nonki_stream_quiesce(nonki_stream *st);
+/* スペクトル側の作業領域（FFT の re / im / frm と窓。with_ola なら重ね合わせのリングも）を arena の外に移す。
+ * init の直後に 1 回だけ呼ぶ。領域は 16 B 境界で nonki_stream_spec_scratch_bytes(0) 以上（(1) 以上ならリングも移す）。
+ * 発話の終わり（nonki_stream_quiesce の後）まで保つ */
+size_t nonki_stream_spec_scratch_bytes(int with_ola);
+nonki_status nonki_stream_set_spec_scratch(nonki_stream *st, float *buf, size_t bytes);
+#endif
 
 /* この発話で必要な arena のバイト数（**発話長に依存しない部分**と
  * ids に比例する部分の合計）。G3 の確認に使う */
@@ -225,6 +299,32 @@ nonki_status nonki_stream_get_f0shape(const nonki_stream *st, nonki_f0shape *p);
  * 戻り値: NONKI_OK / 0 < v <= 1 でなければ NONKI_ERR_RANGE（何も変えない）/ 励起の無いビルドは NONKI_ERR_MISSING。 */
 nonki_status nonki_stream_set_vnoise(nonki_stream *st, float v);
 nonki_status nonki_stream_get_vnoise(const nonki_stream *st, float *v);
+
+/* 疑問文の文末の上がり（DLS-533 の案 A。励起の F0 = 復号器の F0 の頭の出力を規則で持ち上げる）。
+ * 効くのは、最後のモーラの後ろに「？」系の記号が続く文だけ（区間は nonki_mora_frame_ends と同じ。init が d̂ から決める）:
+ *   f0 = 最後のモーラの始まり、fm = その母音の終わり（「？」の区間の始まり）、f1 = 「？」の区間の終わり
+ *   med = フレーム [0, f0) の有声の励起 ln F0 の中央値（1/4 半音刻みの度数表）、T = med + semi·ln2/12
+ *   [f0, fm) : ln F0 = raw + u·max(0, T − raw)、u = (p − f0 + 1)/(fm − f0)        （その時点の自前の値で決める = 因果）
+ *   [fm, f1) : ln F0 = raw + δ·(1 − tail·(p − fm)/(f1 − fm))、δ = フレーム fm − 1 の max(0, T − raw)
+ *   voiced が 1 なら [f0, f1) を有声にする。f0 より前に有声が無い文には掛けない。英語の語彙には掛けない。
+ * 値は利用者が試聴で採った semi = 4、voiced = 1、tail = 1（DLS-533）を引き継ぐ。ただし採った音は測定版（母音の終わりの高さを
+ * 先に知って最後のモーラの頭から上げる）で、この因果の形は最後のモーラの半ばが 2〜3.5 半音違う。この形でよいかは試聴待ち（DLS-534）。
+ * ⚠️ **`semi == 0`（または p == NULL）は無効で、PCM は 1 bit も変わらない。** init が無効に戻す。
+ *    init の後・最初の pull の前に呼ぶ（途中で呼ぶと、まだ F0 を出していないフレームから効く。中央値と fm − 1 の高さは
+ *    設定の有無に依らず持っているので、区間の途中で有効にしても目標は同じ）。
+ * 戻り値: NONKI_OK / 0 < semi <= 12、voiced ∈ {0,1}、0 <= tail <= 1、0 <= boost_db <= 12 でなければ NONKI_ERR_RANGE（何も変えない）/
+ *         励起の無いビルドは NONKI_ERR_MISSING。 */
+typedef struct {
+    float semi;       /* 文の中央値から何半音上まで上げるか。0 = 無効 */
+    int voiced;       /* 1 = 区間を有声に固定 */
+    float tail;       /* 「？」の区間で足した分を区間の終わりまでに戻す割合（0 = 保つ、1 = 0 まで戻す） */
+    float boost_db;   /* 文末の持ち上げ（dB、0〜12）。[f0, f1) の励起全体（倍音と雑音）に掛ける。最後のモーラの前半で 0 から
+                       * 線形（dB）に上げ、その後は保つ。生徒は文末を教師より 2〜5 dB 多く弱める（DLS-536）。0 = 掛けない */
+} nonki_qrise;
+nonki_status nonki_stream_set_qrise(nonki_stream *st, const nonki_qrise *p);
+nonki_status nonki_stream_get_qrise(const nonki_stream *st, nonki_qrise *p);
+/* 測定用: init が決めた区間（疑問文でなければ全部 −1） */
+void nonki_stream_qrise_frames(const nonki_stream *st, int32_t *f0, int32_t *fm, int32_t *f1);
 
 /* ビルド時の既定（任意）: `-DNONKI_F0_SCALE=1.5 -DNONKI_F0_CENTER_HZ=402.6174 -DNONKI_F0_LO_HZ=232.979
  * -DNONKI_F0_HI_HZ=661.401 [-DNONKI_F0_TAU_MS=75]` を**全部**渡すと、init 直後の設定がその値になる

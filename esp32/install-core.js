@@ -18,10 +18,12 @@ export async function loadFirmware(voice, progress = () => {}) {
     files.push({ ...record, bytes });
     progress(files.length, selected.files.length);
   }
-  const addresses = files.map(f => f.address);
-  if (addresses.join(',') !== [0, 0x8000, 0x10000, 0x310000, 0x5f0000].join(',')) throw new Error('必要なファイルがそろっていません。');
-  if (files[2].bytes.length > 0x300000 || files[3].bytes.length > 0x2e0000 || files[4].bytes.length > 0x80000) throw new Error('配布ファイルが区画に収まりません。');
-  return { voice, label: selected.label, version: manifest.version, files, flashBytes: manifest.flashBytes };
+  // [書き込み先, 区画の大きさ]。英語の声はユーザー辞書を使わない
+  const slots = [[0, 0x8000], [0x8000, 0x1000], [0x10000, 0x1c0000], [0x1d0000, 0x140000], [0x310000, 0x2e0000]];
+  if (selected.lang === 'ja') slots.push([0x5f0000, 0x80000]);
+  if (files.length !== slots.length || files.some((f, i) => f.address !== slots[i][0])) throw new Error('必要なファイルがそろっていません。');
+  if (files.some((f, i) => f.bytes.length > slots[i][1])) throw new Error('配布ファイルが区画に収まりません。');
+  return { voice, label: selected.label, lang: selected.lang, version: manifest.version, files, flashBytes: manifest.flashBytes };
 }
 export async function sha256(bytes) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), x => x.toString(16).padStart(2, '0')).join('');

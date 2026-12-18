@@ -71,6 +71,57 @@ static void par(nonki_oc_fn fn, void *ctx, int o0, int o_mid, int o1) {
     xSemaphoreTake(s_done, portMAX_DELAY);
 }
 
+#if defined(NONKI_SPEC_ASYNC) && NONKI_SPEC_ASYNC
+/* スペクトル側の後回し（`-DNONKI_SPEC_ASYNC=1`。nonkitts_stream.c の spec_job）。コア 1 で hout の作業タスクより 1 つ低い優先度で走り、
+ * 作業タスクが go を受けるとその場で横取りされる（作業タスクの PIE 積和は横取りされない）。
+ * 使うのは FPU だけ（FFT・励起は C の float）。post と wait は合成タスクだけが 1 対 1 で呼ぶ。
+ * ⚠️ NONKI_SPEC_ASYNC は、コア（nonkiTTS の nonkitts_core）とこのファイルの両方に同じ値で渡すこと */
+#define NONKI_SPEC_STACK 6144
+static SemaphoreHandle_t s_bg_go;
+static SemaphoreHandle_t s_bg_done;
+static nonki_job_fn s_bg_fn;
+static void *s_bg_ctx;
+
+static void spec_worker(void *arg) {
+    (void)arg;
+    for (;;) {
+        xSemaphoreTake(s_bg_go, portMAX_DELAY);
+        s_bg_fn(s_bg_ctx);
+        xSemaphoreGive(s_bg_done);
+    }
+}
+
+static void bg_post(nonki_job_fn fn, void *ctx) {
+    s_bg_fn = fn;
+    s_bg_ctx = ctx;
+    xSemaphoreGive(s_bg_go);
+}
+
+static void bg_wait(void) {
+    xSemaphoreTake(s_bg_done, portMAX_DELAY);
+}
+
+static bool spec_start(UBaseType_t worker_priority) {
+    /* ⚠️ 作業タスクより**厳密に**低くする。同じ優先度だと go を受けた作業タスクがスペクトル側の終わり（か次の tick）まで
+     *    待たされ、合成タスクの par が止まる（診断で、両方が優先度 1 のとき定常が 74 ms のまま縮まなかった） */
+    configASSERT(worker_priority >= 2);
+    const UBaseType_t prio = worker_priority - 1;
+    s_bg_go = xSemaphoreCreateBinary();
+    s_bg_done = xSemaphoreCreateBinary();
+    if (!s_bg_go || !s_bg_done ||
+        xTaskCreatePinnedToCore(spec_worker, "nonki_spec", NONKI_SPEC_STACK, NULL, prio,
+                                NULL, NONKI_DC_WORKER_CORE) != pdPASS) {
+        if (s_bg_go) vSemaphoreDelete(s_bg_go);
+        if (s_bg_done) vSemaphoreDelete(s_bg_done);
+        s_bg_go = s_bg_done = NULL;
+        return false;
+    }
+    nonki_set_bg(bg_post, bg_wait);
+    ESP_LOGI(TAG, "スペクトル側をコア %d（優先度 %u）で次のチャンクと重ねる", NONKI_DC_WORKER_CORE, (unsigned)prio);
+    return true;
+}
+#endif
+
 bool nonki_dualcore_start(void) {
     if (xPortGetCoreID() != 0) {
         ESP_LOGE(TAG, "合成タスクがコア 0 にいない（core %d）。固定して作ること", (int)xPortGetCoreID());
@@ -79,11 +130,21 @@ bool nonki_dualcore_start(void) {
     s_go = xSemaphoreCreateBinary();
     s_done = xSemaphoreCreateBinary();
     if (!s_go || !s_done) { ESP_LOGE(TAG, "セマフォを作れない"); return false; }
-    if (xTaskCreatePinnedToCore(worker, "nonki_hout", NONKI_DC_STACK, NULL, uxTaskPriorityGet(NULL),
+    /* スペクトル側を重ねるときは、作業タスクを呼び出し元より 1 つ上げ、その下にスペクトル側を置く */
+#if defined(NONKI_SPEC_ASYNC) && NONKI_SPEC_ASYNC
+    const UBaseType_t worker_prio = uxTaskPriorityGet(NULL) + 1;
+#else
+    const UBaseType_t worker_prio = uxTaskPriorityGet(NULL);
+#endif
+    if (xTaskCreatePinnedToCore(worker, "nonki_hout", NONKI_DC_STACK, NULL, worker_prio,
                                 NULL, NONKI_DC_WORKER_CORE) != pdPASS) {
         ESP_LOGE(TAG, "作業タスクを作れない");
         return false;
     }
+#if defined(NONKI_SPEC_ASYNC) && NONKI_SPEC_ASYNC
+    /* 作れなくても合成は止めない: 実行者を差し込まなければ spec_job はその場で走る（PCM は同じ、重ならないだけ） */
+    if (!spec_start(worker_prio)) ESP_LOGW(TAG, "スペクトル側のタスクを作れない。合成タスクの中で順に走らせる");
+#endif
     nonki_set_oc_par(par);
     ESP_LOGI(TAG, "hout を 2 コアで計算する（前半: コア 0 / 後半: コア %d）", NONKI_DC_WORKER_CORE);
     return true;

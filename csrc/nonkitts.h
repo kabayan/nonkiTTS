@@ -86,7 +86,8 @@
 #define NONKI_VOCAB     57       /* 日本語のデプロイ語彙（D-016）。出荷の v4 の埋め込みの行数 */
 /* DLS-347: 語彙に `fy` を足した重み（案 c）は埋め込みが 58 行。**実際の行数は重みから読む**
  * （`nonki_weights_vocab`）。この上限は「読んでよい行数の天井」で、これを超える重みは 57 として扱う。 */
-#define NONKI_VOCAB_CAP 64
+#define NONKI_VOCAB_CAP 96       /* 英語を足した語彙 85（DLS-517）が入る天井 */
+#define NONKI_VOCAB_EN  85       /* 英語の重み（日本語の 58 + 英語 27）。モーラの区切りが英語の音節になる（DLS-520） */
 #define NONKI_CLIP_LO   1
 #define NONKI_CLIP_HI   80
 /* 長さのスケール s_v。既定は D-019 の 1.2187f。`-DNONKI_S_V=1.0f` でビルドから差し替えられる

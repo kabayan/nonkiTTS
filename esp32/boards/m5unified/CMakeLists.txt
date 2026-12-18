@@ -37,6 +37,8 @@ get_filename_component(NONKI_ESP32 "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 set(EXTRA_COMPONENT_DIRS "${NONKI_ESP32}/components")
 
 # --- 重み blob（project() より前に決める。理由は esp32/CMakeLists.txt）-------------
+# -DNONKI_MODEL_PARTITION=1 なら重みはアプリに入れず、model 区画に別に書く（NONKI_MODEL_BLOB は要らない）
+if(NOT NONKI_MODEL_PARTITION)
 if(NOT DEFINED NONKI_MODEL_BLOB OR "${NONKI_MODEL_BLOB}" STREQUAL "")
     message(FATAL_ERROR
         "重みを指定すること: -DNONKI_MODEL_BLOB=<int8 blob の絶対パス> を build に付ける。\n"
@@ -54,6 +56,7 @@ message(STATUS "nonkiTTS: model blob ${NONKI_MODEL_BLOB} (${NONKI_MODEL_BLOB_SIZ
 
 # ⚠️ **M5 は .rodata 埋め込みのみ。** PSRAM 有効だとパーティション mmap が落ちる（報告）。
 set(NONKI_MODEL_RODATA 1 CACHE INTERNAL "M5 は .rodata 埋め込み")
+endif()
 
 # 画面に文を出してタッチで再生する UI なので、**既定で起動時に 1 文喋る**（本家は喋らない）
 if(NOT DEFINED NONKI_BOOT_SPEAK)

@@ -9,11 +9,25 @@ nonkiTTS v5 — 帰属と注意（js/NOTICE.txt）
    v5 の構成のエンジン（このデモの wasm、AtomS3R の firmware）と、同梱の辞書・ユーザー辞書が必要。
 
 2. 声の重み（model-*.bin）と再生用のコード（js/）: MIT（LICENSE.txt）。
-   声は CC0 / Public Domain / Unlicense のコーパス（rohan・coeiroink・ita・aica）の文を Irodori-TTS で読ませた音声だけから学習した。
-   つくよみちゃんコーパス由来の教師・ラベル・重みは使っていない（sanoTTS-jp の v1.x の重みとその LICENSE-MODEL.md は、このデモの重みには当たらない）。
+   sanoTTS-jp の v1.x の重みとその LICENSE-MODEL.md は、このデモの重みには当たらない。
 
-3. 学習素材の音声: Irodori-TTS v4.1 Small
-   このデモの声は、Irodori-TTS v4.1 Small で生成した音声を学習素材にして作った。
+   日本語の 9 声（man2〜man6・female2〜female5）:
+   - man2・female2 は、CC0 / Public Domain / Unlicense のコーパス（rohan・coeiroink・ita・aica）の文を Irodori-TTS で読ませた音声だけから学習した。
+     つくよみちゃんコーパス由来の教師・ラベル・重みは使っていない。
+   - ほかの 7 声も、同じ 4 つのコーパスを読み込む仕組みで選んだ文を Irodori-TTS で読ませた音声から学習した。コーパスごとの内訳は確かめていない。
+     man3・man5・female4 は、教師に使った Irodori-TTS の版を確かめていない。man4・man6 は v4.1-Small-MF と記録されている。
+   - man6 の話者データを Irodori-TTS で作ったことは、作者の申告による。
+   - man2〜man5・female3〜female5 の参照音声に、元の録音があったかどうかは分かっていない。
+
+   英語の 8 声（man2〜man6・female2〜female4。id は -en 付き）:
+   - 本文は Common Voice の sentence-collector の英文（CC0）から選んだもの。
+   - 教師の音声は、同じ名前の日本語の声の参照から英語の参照音声を合成し、その参照を使って Qwen3-TTS（Apache-2.0）で本文を読ませたもの。
+     英語の参照の合成は、man6 が Qwen3-TTS 1.7B Base、ほかの 7 声が Chatterbox（MIT）。man2・female2 は resemble-enhance（MIT）で整音した。
+     man4 は、教師に使った Qwen3-TTS の版を確かめていない。
+   - Chatterbox の出力には聞こえない透かし（Perth）が入る。この重みが出す音に残るかどうかは確かめていない。
+
+3. 学習素材の音声: Irodori-TTS
+   日本語の声は、Irodori-TTS で生成した音声を学習素材にして作った（版は上の 2）。英語の声の参照も、その日本語の声から作った。
      Aratako/Irodori-TTS-v4.1-Small  https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small
      作者: Chihiro Arata / ライセンス: MIT（本文は model card にリンクのみ: https://choosealicense.com/licenses/mit/ ）
    同 model card (License & Ethical Restrictions) の Ethical Restrictions（原文のまま引用。取得 2026-11-20）:
@@ -23,14 +37,15 @@ nonkiTTS v5 — 帰属と注意（js/NOTICE.txt）
      3.  Voice Generation Disclaimer: When generating speech purely from text or captions without using reference audio, it is possible that the generated voice may coincidentally resemble that of a real person. This is strictly a probabilistic artifact within the latent space. The model was not trained with the intent of reproducing specific individuals.
      4.  Liability Disclaimer: The developers assume no liability for any misuse of this model. Users are solely responsible for ensuring their use of the generated content complies with applicable laws and regulations in their jurisdiction.
 
-   このデモの利用者にも同じ制限を求める: 他人の声へのなりすまし（本人の明示的な同意がない場合）、
+   このデモの利用者にも、日本語・英語のどの声についても同じ制限を求める: 他人の声へのなりすまし（本人の明示的な同意がない場合）、
    および人を誤解させる・誤情報を広める目的での音声の利用はしないこと。
 
-4. 辞書: NAIST-JDIC 由来（dict.bin.gz。学習の ids と同じ 135,000 エントリに枝刈り）。ライセンス全文は NOTICE-dictionary.txt。
+4. 日本語の辞書: NAIST-JDIC 由来（dict.bin.gz。学習の ids と同じ 135,000 エントリに枝刈り）。ライセンス全文は NOTICE-dictionary.txt。
+   英語の辞書と読みの推定（en-dict.bin）: The CMU Pronouncing Dictionary（BSD 型）と g2p_en（Apache-2.0）。全文は NOTICE-english.txt。
 
 5. Open JTalk（NJD / JPCommon 系）: 修正 BSD。全文は NOTICE-openjtalk.txt。
 
-6. ユーザー辞書（user-*.bin）: 端末の誤読を直す語表と英単語の語表。本辞書とは別に引く。
+6. ユーザー辞書（user.bin。man4 だけ user-man4.bin。日本語の声で使う）: 端末の誤読を直す語表と英単語の語表。本辞書とは別に引く。
    英単語の語の集合: CEFR-J Wordlist Version 1.5. 東京外国語大学 投野由紀夫研究室.（https://github.com/openlanguageprofiles/olp-en-cefrj。研究・商用とも無償、出典の明記が必要）
    読みの案: kanalizer（VOICEVOX、MIT。https://github.com/VOICEVOX/kanalizer）。見直して直した。
    型（アクセント）の強勢: The CMU Pronouncing Dictionary（Copyright (C) 1993-2015 Carnegie Mellon University、BSD 型。https://github.com/cmusphinx/cmudict）

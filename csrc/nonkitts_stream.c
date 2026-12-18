@@ -27,6 +27,7 @@
 #include "nonkitts_internal.h"
 #include "nonki_prof.h"
 #include "mora_f0.h"
+#include "mora_table.h"   /* kNonkiMoraCls（疑問文の上がりの区間、DLS-534） */
 
 #include "fft.h"
 #if NONKI_G_EXCITE
@@ -42,6 +43,10 @@
 
 #include <math.h>
 #include <string.h>
+#ifdef NONKI_MORA_OVR
+#include <stdio.h>
+#include <stdlib.h>
+#endif
 
 /* ⚠️ **移植性。** `M_PI` は C99 の <math.h> に無い（POSIX の拡張）。
  * macOS では既定で見えるが、**Linux + glibc の厳密 `-std=c99` では見えない**。
@@ -114,6 +119,26 @@
  *    重み転送が 2 倍になる。arena と速度の折衷点は実機で測った（M-139 §6。**粒度 4 が折衷点** — 24,624 B 減って xRT 0.483）。 */
 #define HEAD_COLS (NONKI_MEM_HEAD_PF ? NONKI_MEM_HEAD_PF : CH)
 typedef char nonki_head_group_divides_chunk[(CH % HEAD_COLS == 0) ? 1 : -1];
+
+/* --- スペクトル側を次のチャンクと重ねる（`-DNONKI_SPEC_ASYNC=1`。既定 0 = 従来の順）-----------------
+ * チャンク N の励起の出力・Y の格納・iSTFT（spec_job）を、差し込まれた実行者（ESP32 ではコア 1 の
+ * 低優先度タスク）に渡し、合成タスクはチャンク N+1 の音響ブロック・デコーダーへ進む。合流（spec_join）は
+ * チャンク N+1 の F0 ヘッドの直前（exc の状態に触る最初の場所。o1539 を書き直す hout より前）。
+ * 演算と順序は従来と同じで、PCM は 1 step 遅れて obuf に入る（spec_job は sbuf に書き、合流で obuf に足す）。
+ * ⚠️ re / im / frm は w_e と共用できない（チャンク N+1 の pw1 と同時に生きる）ので別に取る（+8 KB）。
+ * ⚠️ 実行者が差し込まれていなければ spec_job はその場で走る（ホストの照合は遅れ方まで同じ経路を通る）。 */
+#if defined(NONKI_SPEC_ASYNC) && NONKI_SPEC_ASYNC
+#if !(NONKI_G_EXCITE && defined(NONKI_EXC_Y_BIN_MAJOR) && NONKI_EXC_Y_BIN_MAJOR)
+#error "NONKI_SPEC_ASYNC は NONKI_G_EXCITE=1 と NONKI_EXC_Y_BIN_MAJOR=1 が要る"
+#endif
+#define SPEC_ASYNC 1
+typedef char nonki_spec_async_one_group[(HEAD_COLS == CH) ? 1 : -1];   /* o1539 がチャンク全体を持つ */
+static nonki_bg_post_fn g_bg_post;
+static nonki_bg_wait_fn g_bg_wait;
+void nonki_set_bg(nonki_bg_post_fn post, nonki_bg_wait_fn wait) { g_bg_post = post; g_bg_wait = wait; }
+#else
+#define SPEC_ASYNC 0
+#endif
 
 /* --- hout の出力 `o1539` を arena の外に置く（`-DNONKI_HEAD_EXT=1`。既定 0 = arena の中）------
  * `o1539 [1539][HEAD_COLS]` は `NONKI_MEM_HEAD_PF=8` で 49,248 B あり、arena（内部 RAM）の最大の 1 本。
@@ -333,11 +358,14 @@ struct nonki_mcx {
     nonki_mora_f0 *mf;
     int32_t *bnd;            /* [n_ids + 1] d̂ の累積（bnd[0] = 0） */
     int32_t n_mora;
+    const uint16_t *fe;      /* フレームの区間の終わり [n_mora]（mora.qext の blob だけ。無ければ NULL = b。DLS-527）。
+                              * 32 / 64 bit とも ALIGN16(sizeof) は足す前と同じ（旧 blob の arena は 1 B も変わらない） */
     const float *fpw;        /* acoustic.fp.weight fp32 [48][3] */
 };
 #define NONKI_GDF_MC 4        /* gd 構成ビット: 案 c（pred.* と acoustic.fp が在る）*/
 #define NONKI_GDF_MCQ 8       /* 案 c の予測器の重みが int8（act 作業領域を見積もりに含める）。MC と一緒に立つ */
 #define NONKI_GDF_MCG 16      /* 案 c の予測器が採る形（残差ブロック 3 段 + 両方向 GRU。DLS-474）。MC と一緒に立つ */
+#define NONKI_GDF_MCX 32      /* 案 c の「？」の区間をフレームの区間に含める（blob に mora.qext。DLS-527）。MC と一緒に立つ */
 #define NONKI_GDF_PQ(gd) ((((gd) & NONKI_GDF_MCQ) ? 1 : 0) | (((gd) & NONKI_GDF_MCG) ? 2 : 0))   /* nonki_mora_f0_prepare_bytes の quant */
 
 struct nonki_gdx {
@@ -359,6 +387,10 @@ struct nonki_gdx {
 #define EXC_NF 16       /* F0 / v / 埋めた log F0 のリング（絶対フレーム mod 16） */
 #define EXC_H 32        /* F0 ヘッドの隠れ幅 */
 #define EXC_LOGREF 5.991464547107982f      /* ln 400 */
+/* 疑問文の上がりの度数表: ln F0 を 1/4 半音刻み、ln 40 Hz から 240 枠（40 Hz〜約 1.3 kHz。外は端の枠に入れる） */
+#define EXC_QR_NB 240
+#define EXC_QR_LO 3.6888794541139363f      /* ln 40 */
+#define EXC_QR_W  0.014440566261665881f    /* ln2 / 48 = 1/4 半音 */
 #define EXC_NOISE_SPEC 13.063945294843618f /* 256 / sqrt(384) */
 /* 有声区間に足す雑音の比の既定（学習形と同じ 0.03。0.1 はノイズが増えたので全声共通の既定には採らない = DLS-300・原本 §24）。**ここ 1 か所**。変えるなら Python の端末形（g_excite.py の VNOISE）も同じに。
  * 声ごとの値は実行時に nonki_stream_set_vnoise で変える（init で この既定に戻る）。ホストの合成は -DNONKI_EXC_VNOISE=<値>f で既定ごと変えられる */
@@ -376,6 +408,8 @@ struct nonki_exc {
     float lfr[EXC_NF];                 /* F0 ヘッドの出力 ln F0（生） */
     float ffl[EXC_NF];                 /* 無声を埋めた ln F0 */
     unsigned char vr[EXC_NF];          /* 有声 */
+    float qg[EXC_NF];                  /* 疑問文の上がりで掛ける倍音の倍率の ln（0 = 掛けない。DLS-535） */
+    float qb[EXC_NF];                  /* 文末の持ち上げで励起全体に掛ける倍率の ln（0 = 掛けない。DLS-536） */
     float fcur;                        /* 直前の有声の ln F0 */
     int have_cur;
     float vnoise;                      /* 有声区間の雑音比（既定 NONKI_EXC_VNOISE。nonki_stream_set_vnoise で声ごとに変える） */
@@ -391,6 +425,14 @@ struct nonki_exc {
     uint32_t ph, rng;                  /* 位相（1 周 = 2^32）/ xorshift32 の状態 */
     int32_t blk_next;                  /* 次に作る e のブロック（256 サンプル） */
     int32_t n_voiced, n_f0;            /* F0 ヘッドが有声と判定したフレーム数 / 出したフレーム数（測定用） */
+    /* 疑問文の文末の上がり（DLS-533。nonkitts_stream.h の nonki_qrise）。qr.semi == 0 なら何もしない */
+    nonki_qrise qr;
+    int32_t qr_f0, qr_fm, qr_f1;       /* init が決める区間（−1 = 疑問文でない） */
+    int qr_go;                         /* f0 で中央値が取れた（有声が 1 フレーム以上あった） */
+    float qr_med, qr_end;              /* [0, f0) の有声の中央値 / フレーム fm − 1 の元の ln F0（設定の有無に依らず持つ） */
+    int32_t qr_n;                      /* 度数表の総数 */
+    uint16_t qr_h[EXC_QR_NB];          /* [0, f0) の有声の ln F0 の度数表（1/4 半音刻み）。⚠️ 1 枠 65,535 フレーム
+                                        * （同じ 1/4 半音で 12.7 分）で飽和して数えなくなる。1 文では起きない */
     float eb[4 * NONKI_HOP];            /* e のリング（4 ブロック） */
     float ehead[NONKI_NFFT / 2 + 1];    /* e[0..512]（先頭の反射用） */
     float y[EXC_NY * 2 * NB];          /* Y のリング [slot][re NB | im NB] */
@@ -455,6 +497,15 @@ struct nonki_stream_impl {
      * ポインタで返す版は呼び出し側が読み終わるまで obuf を動かせないので、
      * **次の呼び出しの先頭で退ける**（obuf_retire）。コピー版は即座に退く。 */
     int32_t opend;
+#if SPEC_ASYNC
+    float *sbuf;          /* [NONKI_OBUF_HOPS * HOP] spec_job が出した hop（合流で obuf に足す） */
+    int32_t sfill;
+    int32_t spec_t;       /* spec_job が格納する列の先頭の絶対フレーム */
+    int spec_pending;     /* 実行者に渡して、まだ合流していない */
+    int spec_put;         /* spec_job で Y を格納する（列が発話にかかる） */
+    int spec_tail;        /* 渡した spec_job で最後のフレームの Y まで出そろう */
+    nonki_status spec_err;
+#endif
     /* S6（T3）: token block のパイプ 3 段（pad=TOK_PAD、幅 2·TOK_PAD + TOK_K）と出力リング
      * tok_ring [TOK_G][AC_W][TOK_K]。tok_pushed は押し込んだ群の数（出そろい末尾は
      * tok_pushed·TOK_K − TOK_HALO）。段の作業領域は w_full / w_ch2 を借りる（tok_pipe_advance_body） */
@@ -534,7 +585,8 @@ static nonki_status resolve_weights(nonki_stream *st) {
 int nonki_stream_gd_flags(const nonki_weights *w, const float *bf) {
     /* 案 c は bit 2（値 4）。pred.* か acoustic.fp の**片方でも**在れば立て、init が両方そろっているか検査して止める */
     return (nonki_has_gd(w) ? 1 : (bf ? 2 : 0)) | (nonki_mora_f0_state(w) ? NONKI_GDF_MC : 0)
-         | (nonki_mora_f0_quant(w) ? NONKI_GDF_MCQ : 0) | (nonki_mora_f0_gru(w) ? NONKI_GDF_MCG : 0);
+         | (nonki_mora_f0_quant(w) ? NONKI_GDF_MCQ : 0) | (nonki_mora_f0_gru(w) ? NONKI_GDF_MCG : 0)
+         | (nonki_mora_qext(w) ? NONKI_GDF_MCX : 0);
 }
 
 static struct nonki_mcx *mcx_of(struct nonki_gdx *gx) {
@@ -542,12 +594,13 @@ static struct nonki_mcx *mcx_of(struct nonki_gdx *gx) {
 }
 
 /* 案 c の発話長に比例する分（モーラ表 mo / mf と d̂ の累積 bnd。init の確保と 1:1）+ nonki_mcx 本体 */
-static size_t mc_bytes(int32_t n_ids) {
+static size_t mc_bytes(int32_t n_ids, int gd) {
     const size_t cap = (size_t)NONKI_MORA_CAP(n_ids);
     return NONKI_ALIGN16(sizeof(struct nonki_mcx))
          + NONKI_ALIGN16(sizeof(nonki_mora) * cap)
          + NONKI_ALIGN16(sizeof(nonki_mora_f0) * cap)
-         + NONKI_ALIGN16(sizeof(int32_t) * ((size_t)n_ids + 1));
+         + NONKI_ALIGN16(sizeof(int32_t) * ((size_t)n_ids + 1))
+         + ((gd & NONKI_GDF_MCX) ? NONKI_ALIGN16(sizeof(uint16_t) * cap) : 0);   /* fe（DLS-527） */
 }
 
 /* init が成功したときの a->used そのもの。**stream_init_body の確保と 1:1**（順序は和なので不問）。
@@ -594,14 +647,19 @@ size_t nonki_stream_arena_used_ex(int32_t n_ids, int gd) {
     s += NONKI_ALIGN16(sizeof(float) * (size_t)NONKI_DEC_HEAD * CH);/* hr */
     s += NONKI_ALIGN16(sizeof(float) * (size_t)(NONKI_NFFT + 2 * NONKI_HOP)) * 2;   /* ola / olw */
     s += NONKI_ALIGN16(sizeof(float) * NONKI_NFFT);                 /* win */
+#if SPEC_ASYNC
+    s += NONKI_ALIGN16(sizeof(float) * (size_t)ISTFT_END);          /* re / im / frm（w_e と共用しない） */
+    s += NONKI_ALIGN16(sizeof(float) * (size_t)NONKI_OBUF_HOPS * NONKI_HOP);   /* sbuf */
+#else
     /* re / im / frm は w_e と共用（T4 = MEM-2）なので確保しない */
+#endif
     /* obuf: 2·CH − (NONKI_LATENCY mod CH) hop（= CH+4。nonkitts_stream.h の導出） */
     s += NONKI_ALIGN16(sizeof(float) * (size_t)NONKI_OBUF_HOPS * NONKI_HOP);
     /* S6（T3）: token パイプ 3 段 + リング（旧 tok_buf / tok_w1 / tok_w2 / tok_out 17,664 B → 12,288 B） */
     s += NONKI_ALIGN16(sizeof(float) * PIPE_N(AC_W, TOK_PAD)) * 3;  /* tok[0..2] */
     s += NONKI_ALIGN16(sizeof(float) * (size_t)TOK_G * AC_W * TOK_K);       /* tok_ring */
     if (gd) s += NONKI_ALIGN16(sizeof(struct nonki_gdx));         /* GD / bf の状態（要るときだけ） */
-    if (gd & NONKI_GDF_MC) s += mc_bytes(n_ids);                 /* 案 c: mcx + モーラ表 + bnd */
+    if (gd & NONKI_GDF_MC) s += mc_bytes(n_ids, gd);                 /* 案 c: mcx + モーラ表 + bnd */
 #if NONKI_G_EXCITE
     s += NONKI_ALIGN16(sizeof(struct nonki_exc));                 /* 倍音励起の状態 */
 #endif
@@ -670,7 +728,7 @@ size_t nonki_stream_arena_peak_ex(int32_t n_ids, int gd) {
     if (gd & NONKI_GDF_MC) {
         /* 案 c: モーラ表と bnd は duration の前に取って残す。一時領域は duration の 1 窓か予測器（出力 + 1 窓）の大きい方
          * （init で duration → 予測器の順に、同じ位置から取って返す） */
-        dur += mc_bytes(n_ids) - NONKI_ALIGN16(sizeof(struct nonki_mcx));
+        dur += mc_bytes(n_ids, gd) - NONKI_ALIGN16(sizeof(struct nonki_mcx));
         const size_t pw = nonki_mora_f0_prepare_bytes((int)n_ids, NONKI_GDF_PQ(gd));
         if (pw > win) win = pw;
     }
@@ -744,6 +802,19 @@ static void zero_outside(float *x, int C, int32_t t0, int32_t n_frames) {
     zero_outside_n(x, C, CH, CH, t0, n_frames);
 }
 
+/* `-DNONKI_AC_FRAME_SPLIT=1`: acblk_step の 2 本の畳み込みを、出力チャネルで二コアに割る版（nonki_conv1d_wr_oc。分割が差し込まれて
+ * いなければ nonki_conv1d_wr と同じ）にするかを引数 split_channels で受ける。フレーム側の ac_step だけが 1、token 側は 0。
+ * 旗が無ければ引数も無く、acblk_step は従来のまま（nonki_conv1d_wr だけを呼ぶ） */
+#if defined(NONKI_AC_FRAME_SPLIT) && NONKI_AC_FRAME_SPLIT
+#define ACBLK_SPLIT_PARAM , int split_channels
+#define ACBLK_SPLIT_ARG(v) , (v)
+#define ACBLK_CONV (split_channels ? nonki_conv1d_wr_oc : nonki_conv1d_wr)
+#else
+#define ACBLK_SPLIT_PARAM
+#define ACBLK_SPLIT_ARG(v)
+#define ACBLK_CONV nonki_conv1d_wr
+#endif
+
 /* AcBlock 1 段（**frame 側と token 側で共有**。S6 / T3）。in [AC_W][CH] を p の窓
  * （W = 2·pad + CH）に押し込み、中央 CH を out へ。
  * 参照実装 `AcBlock.forward`: `x + LN(c2(relu(c1(x))))`
@@ -764,7 +835,7 @@ static void zero_outside(float *x, int C, int32_t t0, int32_t n_frames) {
  *    ゼロパディングで代用してしまい、stream G2 が落ちる（2026-09-03 に実際に落ちるのを見て戻した） */
 static nonki_status acblk_step(nonki_stream *st, pipe_t *p, const nonki_acblk_w *k,
                               const float *in, float *out, int32_t t_out,
-                              int32_t n_valid) {
+                              int32_t n_valid ACBLK_SPLIT_PARAM) {
     struct nonki_stream_impl *im = (struct nonki_stream_impl *)st->impl;
     const nonki_wref c1w = k->c1w, c2w = k->c2w;   /* init で解決済み（S1） */
     const float *c1b = k->c1b, *c2b = k->c2b, *ng = k->ng, *nb = k->nb;
@@ -776,7 +847,7 @@ static nonki_status acblk_step(nonki_stream *st, pipe_t *p, const nonki_acblk_w 
     const int c1_lo = p->pad - 2, c1_hi = p->pad + CH + 2;   /* c1 の要る列 [2, W−2) */
     const int T1 = c1_hi - c1_lo;                            /* = W − 4 */
 
-    NONKI_TRY(nonki_conv1d_wr(im->w_full, pb, c1w, c1b, AC_W, AC_W, 5, W,
+    NONKI_TRY(ACBLK_CONV(im->w_full, pb, c1w, c1b, AC_W, AC_W, 5, W,
                             c1_lo, c1_hi, st->a));
     nonki_relu(im->w_full, (size_t)AC_W * T1);
     /* ⚠️ **c1 の出力にもゼロクリアが要る。** 一括版では c1 の配列は [0,T) しかなく、
@@ -786,7 +857,7 @@ static nonki_status acblk_step(nonki_stream *st, pipe_t *p, const nonki_acblk_w 
      * （圧縮座標なので先頭の絶対時刻は t_buf + c1_lo） */
     zero_outside_n(im->w_full, AC_W, T1, T1, t_buf + c1_lo, n_valid);
     /* c2: 中央 [pad, pad+CH) = c1 の圧縮座標 [pad − c1_lo, pad − c1_lo + CH) = [2, 10) */
-    NONKI_TRY(nonki_conv1d_wr(out, im->w_full, c2w, c2b, AC_W, AC_W, 5, T1,
+    NONKI_TRY(ACBLK_CONV(out, im->w_full, c2w, c2b, AC_W, AC_W, 5, T1,
                             p->pad - c1_lo, p->pad - c1_lo + CH, st->a));
     nonki_layernorm_c(out, ng, nb, AC_W, CH);
     for (int c = 0; c < AC_W; ++c)
@@ -803,7 +874,7 @@ static nonki_status ac_step(nonki_stream *st, int bi, const float *in,
     struct nonki_stream_impl *im = (struct nonki_stream_impl *)st->impl;
     NONKI_PROF_BEGIN(NONKI_PROF_AC);
     const nonki_status s = acblk_step(st, &im->ac[bi], &im->acw[bi], in, out, t_out,
-                                     st->n_frames);
+                                     st->n_frames ACBLK_SPLIT_ARG(1));
     NONKI_PROF_END(NONKI_PROF_AC);
     return s;
 }
@@ -954,11 +1025,24 @@ static void istft_ola(struct nonki_stream_impl *im, int32_t abs_frame) {
      * 時刻が負の（発話に存在しない）フレームまで数えてしまい、
      * 一括版と位置がずれる（実測でそうなった） */
     const int32_t base = abs_frame * NONKI_HOP;
+#if defined(NONKI_ISTFT_RING_SEGMENTS) && NONKI_ISTFT_RING_SEGMENTS
+    int j = base % L;
+    for (int i = 0; i < N;) {
+        const int n = N - i < L - j ? N - i : L - j;
+        for (int k = 0; k < n; ++k) {
+            im->ola[j + k] += im->frm[i + k] * im->win[i + k];
+            im->olw[j + k] += im->win[i + k] * im->win[i + k];
+        }
+        i += n;
+        j = 0;
+    }
+#else
     for (int i = 0; i < N; ++i) {
         const int j = (int)((base + i) % L);
         im->ola[j] += im->frm[i] * im->win[i];
         im->olw[j] += im->win[i] * im->win[i];
     }
+#endif
     if (abs_frame + 1 > im->fpush) im->fpush = abs_frame + 1;
 }
 
@@ -969,12 +1053,26 @@ static void istft_ola(struct nonki_stream_impl *im, int32_t abs_frame) {
 static void istft_pop(struct nonki_stream_impl *im, float *out) {
     const int L = OLA_LEN;
     NONKI_PROF_BEGIN(NONKI_PROF_ISTFT);
+#if defined(NONKI_ISTFT_RING_SEGMENTS) && NONKI_ISTFT_RING_SEGMENTS
+    int j = im->out_pos % L;
+    for (int i = 0; i < NONKI_HOP;) {
+        const int n = NONKI_HOP - i < L - j ? NONKI_HOP - i : L - j;
+        for (int k = 0; k < n; ++k) {
+            out[i + k] = im->olw[j + k] > 1e-11f ? im->ola[j + k] / im->olw[j + k] : 0.0f;
+            im->ola[j + k] = 0.0f;
+            im->olw[j + k] = 0.0f;
+        }
+        i += n;
+        j = 0;
+    }
+#else
     for (int i = 0; i < NONKI_HOP; ++i) {
         const int j = (int)((im->out_pos + i) % L);
         out[i] = im->olw[j] > 1e-11f ? im->ola[j] / im->olw[j] : 0.0f;
         im->ola[j] = 0.0f;
         im->olw[j] = 0.0f;
     }
+#endif
     im->out_pos += NONKI_HOP;
     NONKI_PROF_END(NONKI_PROF_ISTFT);
 }
@@ -988,19 +1086,29 @@ static int istft_ready(const struct nonki_stream_impl *im, int32_t n_frames) {
     return im->fpush > last / NONKI_HOP;
 }
 
+#if SPEC_ASYNC
+/* `-DNONKI_SPEC_ASYNC=1`: istft_flush_ready は spec_job の中だけで呼ばれ、出た hop を sbuf / sfill に書く（合流の spec_join で
+ * obuf に足す。obuf は合成タスクが持つ）。旗が無ければ従来どおり obuf / ofill に書く */
+#define FLUSH_OBUF im->sbuf
+#define FLUSH_OFILL im->sfill
+#else
+#define FLUSH_OBUF im->obuf
+#define FLUSH_OFILL im->ofill
+#endif
+
 /* push の直後に呼ぶ: 出せる hop を obuf に積む（先頭 N/2 は捨てる）。
  * ⚠️ obuf の深さは NONKI_OBUF_HOPS で閉じている（導出は nonkitts_stream.h）。超えるなら隣のバッファを
  *    黙って壊すので、書く前に止める。 */
 static nonki_status istft_flush_ready(nonki_stream *st, struct nonki_stream_impl *im) {
     while (istft_ready(im, st->n_frames)) {
         if (im->skip_hops > 0) {          /* 一括版が捨てる先頭 N/2 に相当 */
-            istft_pop(im, im->obuf + (size_t)im->ofill * NONKI_HOP);
+            istft_pop(im, FLUSH_OBUF + (size_t)FLUSH_OFILL * NONKI_HOP);
             --im->skip_hops;
             continue;                     /* ofill は増やさない = 捨てる */
         }
-        if (im->ofill >= NONKI_OBUF_HOPS) return NONKI_ERR_ARENA;
-        istft_pop(im, im->obuf + (size_t)im->ofill * NONKI_HOP);
-        ++im->ofill;
+        if (FLUSH_OFILL >= NONKI_OBUF_HOPS) return NONKI_ERR_ARENA;
+        istft_pop(im, FLUSH_OBUF + (size_t)FLUSH_OFILL * NONKI_HOP);
+        ++FLUSH_OFILL;
     }
     return NONKI_OK;
 }
@@ -1081,6 +1189,7 @@ static void exc_reset(struct nonki_exc *x) {
     x->ph = 0u;                         /* u = 0（位相の初期値に意味は無い。学習は乱数） */
     x->vnoise = NONKI_EXC_VNOISE;
     exc_f0shape_default(x);
+    x->qr_f0 = x->qr_fm = x->qr_f1 = -1;   /* qr は memset で無効（semi = 0） */
 }
 
 nonki_status nonki_stream_set_vnoise(nonki_stream *st, float v) {
@@ -1112,8 +1221,94 @@ nonki_status nonki_stream_get_f0shape(const nonki_stream *st, nonki_f0shape *p) 
     return NONKI_OK;
 }
 
-/* F0 ヘッド。h [DEC_W][CH] はチャンクの先頭の絶対フレーム t */
-static void exc_f0_chunk(struct nonki_exc *x, const float *h, int32_t t, int32_t n_frames) {
+nonki_status nonki_stream_set_qrise(nonki_stream *st, const nonki_qrise *p) {
+    struct nonki_stream_impl *im = (struct nonki_stream_impl *)st->impl;
+    if (!im || !im->exc) return NONKI_ERR_MISSING;       /* init の前 */
+    if (!p || p->semi == 0.0f) { memset(&im->exc->qr, 0, sizeof im->exc->qr); return NONKI_OK; }
+    if (!(p->semi > 0.0f && p->semi <= 12.0f) || (p->voiced != 0 && p->voiced != 1) ||
+        !(p->tail >= 0.0f && p->tail <= 1.0f) || !(p->boost_db >= 0.0f && p->boost_db <= 12.0f)) return NONKI_ERR_RANGE;   /* NaN も弾く */
+    im->exc->qr = *p;
+    return NONKI_OK;
+}
+
+nonki_status nonki_stream_get_qrise(const nonki_stream *st, nonki_qrise *p) {
+    const struct nonki_stream_impl *im = (const struct nonki_stream_impl *)st->impl;
+    if (!im || !im->exc || !p) return NONKI_ERR_MISSING;
+    *p = im->exc->qr;
+    return NONKI_OK;
+}
+
+void nonki_stream_qrise_frames(const nonki_stream *st, int32_t *f0, int32_t *fm, int32_t *f1) {
+    const struct nonki_stream_impl *im = (const struct nonki_stream_impl *)st->impl;
+    const struct nonki_exc *x = im ? im->exc : NULL;
+    *f0 = x ? x->qr_f0 : -1; *fm = x ? x->qr_fm : -1; *f1 = x ? x->qr_f1 : -1;
+}
+
+/* 疑問文の上がり（DLS-533）。フレーム p の ln F0 / 有声を、F0 ヘッド（と f0shape）の後に書き換える。
+ * 区間 [f0, f1) より前の有声は度数表に積むだけ（設定の有無に依らず積む。音は変えない） */
+static void exc_qrise(struct nonki_exc *x, int32_t p) {
+    float *lf = &x->lfr[p & (EXC_NF - 1)];
+    unsigned char *vv = &x->vr[p & (EXC_NF - 1)];
+    if (p < x->qr_f0) {
+        if (*vv) {
+            int b = (int)floorf((*lf - EXC_QR_LO) / EXC_QR_W);
+            b = b < 0 ? 0 : (b >= EXC_QR_NB ? EXC_QR_NB - 1 : b);
+            if (x->qr_h[b] < 0xFFFFu) { x->qr_h[b] += 1; x->qr_n += 1; }
+        }
+        return;
+    }
+    if (p >= x->qr_f1) return;
+    if (p == x->qr_f0) {                     /* 中央値（np.median と同じく偶数なら真ん中 2 つの平均。値は枠の中心）。設定の有無に依らず取る */
+        x->qr_go = 0;
+        if (x->qr_n > 0) {
+            const int32_t k1 = (x->qr_n - 1) / 2, k2 = x->qr_n / 2;
+            int32_t c = 0; int b1 = -1, b2 = -1;
+            for (int b = 0; b < EXC_QR_NB && b2 < 0; ++b) {
+                const int32_t c2 = c + x->qr_h[b];
+                if (b1 < 0 && k1 < c2) b1 = b;
+                if (k2 < c2) b2 = b;
+                c = c2;
+            }
+            x->qr_med = EXC_QR_LO + EXC_QR_W * (0.5f * (float)(b1 + b2) + 0.5f);
+            x->qr_go = 1;
+        }
+    }
+    if (p == x->qr_fm - 1) x->qr_end = *lf;  /* 書き換える前の値 */
+    if (!x->qr_go || x->qr.semi == 0.0f) return;
+    const float T = x->qr_med + x->qr.semi * (0.6931471805599453f / 12.0f);   /* 今の設定で決める（pull の途中の set も効く） */
+    float add;
+    if (p < x->qr_fm) {
+        const float d = T - *lf > 0.0f ? T - *lf : 0.0f;
+        add = d * ((float)(p - x->qr_f0 + 1) / (float)(x->qr_fm - x->qr_f0));
+    } else {
+        const float d = T - x->qr_end > 0.0f ? T - x->qr_end : 0.0f;
+        add = d * (1.0f - x->qr.tail * (float)(p - x->qr_fm) / (float)(x->qr_f1 - x->qr_fm));
+    }
+    *lf += add;
+    /* 倍音の和は H ≈ 11025/F 本で、エネルギーが F に反比例する。上げた分だけ倍音の部分を √(F_新/F_元) 倍して
+     * 元の高さのときのエネルギーに戻す（復号器の振幅は自前の高さに合わせて学んでいるので、外から上げると小さく聞こえる。DLS-535） */
+    x->qg[p & (EXC_NF - 1)] = 0.5f * add;
+    if (x->qr.boost_db > 0.0f) {             /* 文末の持ち上げ（DLS-536）: 最後のモーラの前半で 0 → boost、以降は保つ */
+        const int32_t half = (x->qr_fm - x->qr_f0 + 1) / 2;
+        const float r = p - x->qr_f0 + 1 >= half ? 1.0f : (float)(p - x->qr_f0 + 1) / (float)half;
+        x->qb[p & (EXC_NF - 1)] = r * x->qr.boost_db * 0.11512925464970229f;   /* ln10 / 20 */
+    }
+    if (x->qr.voiced) *vv = 1;
+}
+
+/* 歌の入口（DLS-580。nonki_sing_ctl の f0 / voiced / f0_dump）。F0 ヘッドが出したフレーム p の ln F0 と有声の判定を書き出し（置き換える前の値）、
+ * 外から与えた高さ・有声で置き換える。o1 は F0 ヘッドの有声の logit。疑問文の上がり（exc_qrise）の前に呼ぶ */
+static void exc_sing_f0(struct nonki_exc *x, const nonki_sing_ctl *g, int32_t p, float o1) {
+    if (g->f0_dump && p < g->dump_n) {
+        g->f0_dump[p] = x->lfr[p & (EXC_NF - 1)];
+        if (g->v_dump) g->v_dump[p] = (unsigned char)(o1 > 0.0f);
+    }
+    if (g->f0 && p < g->f0_n && g->f0[p] > 0.0f) x->lfr[p & (EXC_NF - 1)] = logf(g->f0[p]);
+    if (g->voiced && g->f0 && p < g->f0_n && g->voiced[p]) x->vr[p & (EXC_NF - 1)] = 1;
+}
+
+/* F0 ヘッド。h [DEC_W][CH] はチャンクの先頭の絶対フレーム t。sing = 歌の入口（NULL = 使わない） */
+static void exc_f0_chunk(struct nonki_exc *x, const float *h, int32_t t, int32_t n_frames, const nonki_sing_ctl *sing) {
     const int HW = CH + 2;
     for (int c = 0; c < DEC_W; ++c) {
         float *r = x->hx + (size_t)c * HW;
@@ -1164,11 +1359,36 @@ static void exc_f0_chunk(struct nonki_exc *x, const float *h, int32_t t, int32_t
             x->lfr[p & (EXC_NF - 1)] = o0 + EXC_LOGREF;
         }
         x->vr[p & (EXC_NF - 1)] = (unsigned char)(o1 > 0.0f);
+        if (sing) exc_sing_f0(x, sing, p, o1);
+        x->qg[p & (EXC_NF - 1)] = 0.0f; x->qb[p & (EXC_NF - 1)] = 0.0f;
+        if (x->qr_f0 >= 0) exc_qrise(x, p);
+#ifdef NONKI_MORA_OVR
+        {   /* 測定用（DLS-531 の案 A の試し）: 環境変数 NONKI_EXC_RAMP="f0 fm f1 delta voiced [tail]" があれば、フレーム [f0, f1) の励起の log F0 に
+             * fm までは delta·(p − f0 + 1)/(fm − f0)（線形に上げる）、fm からは delta·(1 − tail·(p − fm)/(f1 − fm))（tail = 0 で保つ、1 で f1 に向けて 0 まで戻す）を足す。
+             * voiced が 1 ならその区間を有声にする */
+            static int rmo; static int rf0, rfm, rf1, rvo; static float rdl, rtl;
+            if (!rmo) { const char *rp = getenv("NONKI_EXC_RAMP"); int nr = rp ? sscanf(rp, "%d %d %d %f %d %f", &rf0, &rfm, &rf1, &rdl, &rvo, &rtl) : 0;
+                        if (nr == 5) rtl = 0.0f;
+                        rmo = 1 + (nr >= 5 && rfm > rf0); }
+            if (rmo == 2 && p >= rf0 && p < rf1) {
+                const float u = p < rfm ? (float)(p - rf0 + 1) / (float)(rfm - rf0)
+                                        : 1.0f - rtl * (float)(p - rfm) / (float)(rf1 > rfm ? rf1 - rfm : 1);
+                x->lfr[p & (EXC_NF - 1)] += rdl * u;
+                if (rvo) x->vr[p & (EXC_NF - 1)] = 1;
+            }
+        }
+        {   /* 測定用（DLS-530、ホストの測定用ビルドだけ）: 復号器の F0 の頭の出力を 1 フレーム 1 行 `p logf0 voiced` で書く（環境変数 NONKI_EXC_DUMP） */
+            static FILE *edf; static int edo;
+            if (!edo) { const char *ep = getenv("NONKI_EXC_DUMP"); edo = 1; edf = ep ? fopen(ep, "w") : NULL; }
+            if (edf) { fprintf(edf, "%d %.6g %d\n", (int)p, x->lfr[p & (EXC_NF - 1)], (int)x->vr[p & (EXC_NF - 1)]); fflush(edf); }
+        }
+#endif
         x->known = p;
         x->n_f0 += 1; x->n_voiced += (o1 > 0.0f);
     }
 }
 
+#if !(defined(NONKI_EXC_Y_BIN_MAJOR) && NONKI_EXC_Y_BIN_MAJOR)
 /* Y = mag·(cos + i·sin) を積む */
 static void exc_put_y(struct nonki_exc *x, const float *mag, const float *cosv, const float *sinv,
                       int t, int stride, int32_t abs_frame) {
@@ -1180,6 +1400,8 @@ static void exc_put_y(struct nonki_exc *x, const float *mag, const float *cosv, 
     }
     x->ymax = abs_frame;
 }
+
+#endif
 
 /* 無声フレームの F0 を埋める（因果。直前の有声を保つ。発話頭は 0〜2 フレーム目の有声があればその値、無ければ 400 Hz）。
  * j まで（絶対フレーム）埋める。フレーム 0..2 の v / F0 は先に出ている */
@@ -1216,7 +1438,13 @@ static inline float exc_lut(uint64_t x) {
  * F はブロックの中で ln F が線形 = 等比数列: F_i = exp(a)·r^i（r = exp((b-a)/256)）。サンプルごとの expf は無い。
  * 1/F も同じく等比で持ち、H = floor(11025·(1/F_i)) は割り算なし。倍音の和は閉形式で、3 つの sin は表引き。
  * ph / rng は呼び出し側の状態（先頭の反射の 512 番目のサンプルだけ、コピーで呼ぶ）。 */
-static void exc_gen_run(uint32_t *phs, uint32_t *rngs, float vnoise, float a, float b, float va, float vb, int count, float *out) {
+static void exc_gen_run(uint32_t *phs, uint32_t *rngs, float vnoise, float a, float b, float va, float vb, float ga, float gb, float ba, float bb, int count, float *out) {
+    /* ga / gb = 倍音の倍率の ln（左右のフレーム。疑問文の上がり、DLS-535）。両方 0 なら掛けない（今までと 1 bit も変わらない） */
+    const int gon = (ga != 0.0f || gb != 0.0f);
+    const float Ga = gon ? (float)exp((double)ga) : 1.0f, Gb = gon ? (float)exp((double)gb) : 1.0f;
+    /* ba / bb = 励起全体の倍率の ln（文末の持ち上げ、DLS-536）。両方 0 なら掛けない */
+    const int bon = (ba != 0.0f || bb != 0.0f);
+    const float Ba = bon ? (float)exp((double)ba) : 1.0f, Bb = bon ? (float)exp((double)bb) : 1.0f;
     const float d = (b - a) * (1.0f / 256.0f);
     /* 3 つの指数は double で 1 回ずつ（ブロックごと）。float の expf だと 1 ulp の差が r^255 で 3e-5 に伸び、位相が実装ごとにずれる */
     const float F0 = (float)exp((double)a), r = (float)exp((double)d), rinv = (float)exp(-(double)d);
@@ -1252,9 +1480,11 @@ static void exc_gen_run(uint32_t *phs, uint32_t *rngs, float vnoise, float a, fl
             } else {
                 harm = exc_lut(xa) * exc_lut(xa + ph_use) / sn;
             }
+            if (gon) harm *= Ga * (1.0f - w) + Gb * w;
             e += V * harm;
         }
         Q *= rinv;
+        if (bon) e *= Ba * (1.0f - w) + Bb * w;
         out[i] = e;
     }
     *phs = ph; *rngs = s;
@@ -1264,19 +1494,30 @@ static void exc_gen_block(struct nonki_exc *x, int32_t b, int32_t n_frames) {
     const int32_t i1 = b + 1 < n_frames ? b + 1 : n_frames - 1;
     const int sa = b & (EXC_NF - 1), sb = i1 & (EXC_NF - 1);
     float *eb = x->eb + (size_t)(b & 3) * NONKI_HOP;
-    exc_gen_run(&x->ph, &x->rng, x->vnoise, x->ffl[sa], x->ffl[sb], (float)x->vr[sa], (float)x->vr[sb], NONKI_HOP, eb);
+    exc_gen_run(&x->ph, &x->rng, x->vnoise, x->ffl[sa], x->ffl[sb], (float)x->vr[sa], (float)x->vr[sb], x->qg[sa], x->qg[sb], x->qb[sa], x->qb[sb], NONKI_HOP, eb);
     if (b * NONKI_HOP <= NONKI_NFFT / 2)
         for (int i = 0; i < NONKI_HOP; ++i)
             if (b * NONKI_HOP + i <= NONKI_NFFT / 2) x->ehead[b * NONKI_HOP + i] = eb[i];
     if (b == 1) {                      /* 先頭の反射が使う e[512]（フレーム 2 の値そのもの: w = 0） */
         uint32_t ph = x->ph, rng = x->rng;
         const int s2 = 2 & (EXC_NF - 1);
-        exc_gen_run(&ph, &rng, x->vnoise, x->ffl[s2], x->ffl[s2], (float)x->vr[s2], (float)x->vr[s2], 1, &x->ehead[NONKI_NFFT / 2]);
+        exc_gen_run(&ph, &rng, x->vnoise, x->ffl[s2], x->ffl[s2], (float)x->vr[s2], (float)x->vr[s2], x->qg[s2], x->qg[s2], x->qb[s2], x->qb[s2], 1, &x->ehead[NONKI_NFFT / 2]);
     }
 }
 
-/* フレーム tt の励起 X_tt を作り、Y_tt との複素積を im->re / im->im に入れて istft_ola する */
-static void exc_emit(nonki_stream *st, struct nonki_stream_impl *im, struct nonki_exc *x, int32_t tt) {
+/* フレーム tt の励起 X_tt を作り、Y_tt との複素積を im->re / im->im に入れて istft_ola する。
+ * `-DNONKI_EXC_DIRECT=1`: spectrum が非 NULL なら、Y のリングを通さずに hout の出力 o1539（mag の先頭。cos / sin は 513 * stride ずつ後ろ。
+ * stride = 1 群の列数）からこのフレームの列を直接読む（積の値は同じ。呼ぶのは step_chunk_body の励起がそろったフレームだけ）。
+ * 旗が無ければ引数は無く、従来のまま Y のリングから読む */
+#if defined(NONKI_EXC_DIRECT) && NONKI_EXC_DIRECT
+#define EXC_EMIT_PARAM , const float *spectrum, int stride
+#define EXC_EMIT_ARG(sp, st) , sp, st
+#else
+#define EXC_EMIT_PARAM
+#define EXC_EMIT_ARG(sp, st)
+#endif
+static void exc_emit(nonki_stream *st, struct nonki_stream_impl *im, struct nonki_exc *x,
+                     int32_t tt EXC_EMIT_PARAM) {
     NONKI_PROF_BEGIN(NONKI_PROF_EXC);
     const int32_t L = st->n_frames;
     exc_fill_upto(x, tt + 2 < L ? tt + 2 : L - 1, L);
@@ -1310,11 +1551,26 @@ static void exc_emit(nonki_stream *st, struct nonki_stream_impl *im, struct nonk
     nonki_rfft_1024(xb, im->re, im->im);
     NONKI_PROF_END(NONKI_PROF_EXF);
     NONKI_PROF_BEGIN(NONKI_PROF_EXM);
-    const float *yr = x->y + (size_t)(tt & (EXC_NY - 1)) * 2 * NB, *yi = yr + NB;
-    for (int k = 0; k < NB; ++k) {
-        const float xr = im->re[k], xi = im->im[k];
-        im->re[k] = (yr[k] * xr - yi[k] * xi) * (1.0f / 256.0f);
-        im->im[k] = (yr[k] * xi + yi[k] * xr) * (1.0f / 256.0f);
+#if defined(NONKI_EXC_DIRECT) && NONKI_EXC_DIRECT
+    if (spectrum) {
+        const float *cosv = spectrum + (size_t)NB * stride;
+        const float *sinv = cosv + (size_t)NB * stride;
+        for (int k = 0; k < NB; ++k) {
+            const size_t j = (size_t)k * stride;
+            const float yr = spectrum[j] * cosv[j], yi = spectrum[j] * sinv[j];
+            const float xr = im->re[k], xi = im->im[k];
+            im->re[k] = (yr * xr - yi * xi) * (1.0f / 256.0f);
+            im->im[k] = (yr * xi + yi * xr) * (1.0f / 256.0f);
+        }
+    } else
+#endif
+    {
+        const float *yr = x->y + (size_t)(tt & (EXC_NY - 1)) * 2 * NB, *yi = yr + NB;
+        for (int k = 0; k < NB; ++k) {
+            const float xr = im->re[k], xi = im->im[k];
+            im->re[k] = (yr[k] * xr - yi[k] * xi) * (1.0f / 256.0f);
+            im->im[k] = (yr[k] * xi + yi[k] * xr) * (1.0f / 256.0f);
+        }
     }
     NONKI_PROF_END(NONKI_PROF_EXM);
     NONKI_PROF_END(NONKI_PROF_EXC);
@@ -1331,22 +1587,69 @@ static nonki_status exc_drain(nonki_stream *st, struct nonki_stream_impl *im, st
         const int32_t need = tt + 2 < L ? tt + 2 : L - 1;
         if (x->known < need) break;
         if (x->ymax - tt >= EXC_NY) return NONKI_ERR_ARENA;      /* Y のリングを越えた */
-        exc_emit(st, im, x, tt);
+        exc_emit(st, im, x, tt EXC_EMIT_ARG(NULL, 0));
         ++x->next_x;
         NONKI_TRY(istft_flush_ready(st, im));
     }
     return NONKI_OK;
 }
+#if defined(NONKI_EXC_Y_BIN_MAJOR) && NONKI_EXC_Y_BIN_MAJOR
+/* `-DNONKI_EXC_Y_BIN_MAJOR=1`: exc_put_y の代わり。hout の 1 群（stride 列）の Y を、周波数ビン k を外側・フレームを内側にして
+ * まとめて Y のリングに積み、その後で 1 回 exc_drain する（列ごとに積んで drain する従来の形と、積む値も出すフレームの順も同じ。
+ * リング（EXC_NY 枠）を越えない範囲ごとに区切り、空きが無ければ従来と同じく NONKI_ERR_ARENA）。base = 群の先頭の絶対フレーム */
+static nonki_status exc_put_y_bins(nonki_stream *st, struct nonki_stream_impl *im,
+                                   const float *mag, const float *cosv, const float *sinv,
+                                   int stride, int32_t base) {
+    struct nonki_exc *x = im->exc;
+    const int32_t first = base < 0 ? 0 : base;
+    const int32_t end = base + stride < st->n_frames ? base + stride : st->n_frames;
+    for (int32_t frame = first; frame < end;) {
+        const int space = EXC_NY - (frame - x->next_x);
+        if (space <= 0 || frame != x->ymax + 1) return NONKI_ERR_ARENA;
+        const int n = end - frame < space ? end - frame : space;
+        float *ring[EXC_NY];
+        for (int i = 0; i < n; ++i) {
+            ring[i] = x->y + (size_t)((frame + i) & (EXC_NY - 1)) * 2 * NB;
+        }
+        const int offset = frame - base;
+        for (int k = 0; k < NB; ++k) {
+            const size_t pos = (size_t)k * stride + offset;
+            for (int i = 0; i < n; ++i) {
+                const float m = mag[pos + i];
+                ring[i][k] = m * cosv[pos + i];
+                ring[i][NB + k] = m * sinv[pos + i];
+            }
+        }
+        x->ymax = frame + n - 1;
+        NONKI_TRY(exc_drain(st, im, x));
+        frame += n;
+    }
+    return NONKI_OK;
+}
+#endif
 #endif
 
 /* --- 公開 API ------------------------------------------------------------- */
 
+/* 歌の入口（nonki_sing_ctl）の欄の検査。init_sing と set_sing が使う。init の中で plan_cb が後から埋める値はここでは見られない
+ * （pos_hold の範囲は make_hf_body が、配列の長さは f0_n・dump_n が守る）。 */
+static nonki_status sing_check(const nonki_sing_ctl *g) {
+    if (g->f0_n < 0 || g->mora_n < 0 || g->dump_n < 0) return NONKI_ERR_RANGE;
+    if (g->f0_dump && !g->v_dump) return NONKI_ERR_RANGE;
+#if !NONKI_G_EXCITE
+    if (g->f0 || g->voiced || g->f0_dump) return NONKI_ERR_MISSING;      /* F0 ヘッドが無い */
+#endif
+    return NONKI_OK;
+}
+
 static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
                                     nonki_arena *a, const int32_t *ids,
-                                    int32_t n_ids, float s_v, const float *bf) {
+                                    int32_t n_ids, float s_v, const float *bf,
+                                    const nonki_sing_ctl *sing) {
     memset(st, 0, sizeof *st);
     st->w = w; st->a = a; st->ids = ids; st->n_ids = n_ids; st->s_v = s_v;
     if (n_ids <= 0) return NONKI_ERR_SHAPE;
+    if (sing) { NONKI_TRY(sing_check(sing)); st->sing = sing; }
 
     st->log_d = (float *)nonki_alloc(a, sizeof(float) * (size_t)n_ids);
     st->d_hat = (int32_t *)nonki_alloc(a, sizeof(int32_t) * (size_t)n_ids);
@@ -1355,7 +1658,7 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
     /* 案 c: モーラ表 / bnd は duration・予測器の一時領域より**前**に取って残す。blob に pred.* と acoustic.fp が
      * そろっていなければ止める（片方だけは壊れた blob）。無ければ何もしない（v4・既存 female2 は arena が 1 B も変わらない） */
     const int gdf = nonki_stream_gd_flags(w, bf);
-    nonki_mora *mc_mo = NULL; nonki_mora_f0 *mc_mf = NULL; int32_t *mc_bnd = NULL;
+    nonki_mora *mc_mo = NULL; nonki_mora_f0 *mc_mf = NULL; int32_t *mc_bnd = NULL; uint16_t *mc_fe = NULL;
     const int mc_cap = NONKI_MORA_CAP(n_ids);
     if (gdf & NONKI_GDF_MC) {
         if (nonki_mora_f0_state(w) != 3) return NONKI_ERR_MISSING;
@@ -1363,6 +1666,11 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
         mc_mf  = (nonki_mora_f0 *)nonki_alloc(a, sizeof(nonki_mora_f0) * (size_t)mc_cap);
         mc_bnd = (int32_t *)nonki_alloc(a, sizeof(int32_t) * ((size_t)n_ids + 1));
         if (!mc_mo || !mc_mf || !mc_bnd) return NONKI_ERR_ARENA;
+        if (gdf & NONKI_GDF_MCX) {                     /* mc_bytes と 1:1。旗の無い blob は取らない */
+            if (nonki_weights_vocab(w) == NONKI_VOCAB_EN) return NONKI_ERR_SHAPE;   /* 英語の音節には規則が無い */
+            mc_fe = (uint16_t *)nonki_alloc(a, sizeof(uint16_t) * (size_t)mc_cap);
+            if (!mc_fe) return NONKI_ERR_ARENA;
+        }
     }
 
     const size_t mark = a->used;
@@ -1378,15 +1686,66 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
         st->d_hat[i] = (int32_t)v;
         T += st->d_hat[i];
     }
+    if (sing) {   /* 歌の入口（DLS-580）: 長さの予測の直後。plan_cb が d_hat を書き換え、d があれば置き換える。どちらも 1 未満は 1 に直して T を取り直す */
+        if (sing->plan_cb) {
+            sing->plan_cb(sing->plan_ctx, ids, n_ids, st->d_hat);
+            T = 0;
+            for (int i = 0; i < n_ids; ++i) { if (st->d_hat[i] < 1) st->d_hat[i] = 1; T += st->d_hat[i]; }
+        }
+        if (sing->d) {
+            T = 0;
+            for (int i = 0; i < n_ids; ++i) { st->d_hat[i] = sing->d[i] < 1 ? 1 : sing->d[i]; T += st->d_hat[i]; }
+        }
+    }
     st->n_frames = T;
+
+#if NONKI_G_EXCITE
+    /* 疑問文の上がり（DLS-533 / DLS-534）の区間。最後のモーラとその後ろだけを一定のメモリで見る:
+     * 最後の母音・撥音・促音 bl の手前で、子音の保持が消える位置（母音・撥音・促音・記号の直後）から末尾までを
+     * nonki_build_moras / nonki_mora_frame_ends に渡す（どちらも その位置で状態が空になるので、全文の表の最後のモーラと同じ）。
+     * 最後のモーラの後ろに「？」が続く文だけ（fe > b）。英語の語彙の音節には規則が無い */
+    int32_t qr_f0 = -1, qr_fm = -1, qr_f1 = -1;
+    if (nonki_weights_vocab(w) != NONKI_VOCAB_EN) {
+        int32_t bl = -1, s0 = 0;
+        for (int32_t i = n_ids - 1; i >= 0 && bl < 0; --i) {
+            if (ids[i] < 0 || ids[i] >= NONKI_MORA_VOCAB) break;
+            const uint8_t c = kNonkiMoraCls[ids[i]];
+            if (c == NONKI_MORA_VOW || c == NONKI_MORA_STAND) bl = i;
+        }
+        for (int32_t i = bl - 1; i >= 0; --i) {
+            if (ids[i] < 0 || ids[i] >= NONKI_MORA_VOCAB) { bl = -1; break; }
+            const uint8_t c = kNonkiMoraCls[ids[i]];
+            if (c == NONKI_MORA_VOW || c == NONKI_MORA_STAND || c == NONKI_MORA_MARK || c == NONKI_MORA_QMARK) { s0 = i + 1; break; }
+        }
+        nonki_mora mo[2]; uint16_t fe[2];
+        const int32_t ns = n_ids - s0;
+        const int M = (bl >= 0 && ns <= 0xFFFF) ? nonki_build_moras(ids + s0, (int)ns, mo, 2, NULL) : -1;
+        if (M == 1) {
+            nonki_mora_frame_ends(ids + s0, (int)ns, mo, M, fe);
+            if (fe[0] > mo[0].b) {
+                const int32_t a0 = s0 + mo[0].a, b0 = s0 + mo[0].b, e0 = s0 + fe[0];
+                int32_t c = 0;
+                for (int32_t i = 0; i <= e0; ++i) {
+                    if (i == a0) qr_f0 = c;
+                    c += st->d_hat[i];
+                    if (i == b0) qr_fm = c;
+                }
+                qr_f1 = c;
+                if (!(qr_f0 >= 0 && qr_f0 < qr_fm && qr_fm < qr_f1)) qr_f0 = qr_fm = qr_f1 = -1;
+            }
+        }
+    }
+#endif
 
     int mc_n = 0;
     if (gdf & NONKI_GDF_MC) {
         /* 予測器は duration の一時領域を返した後、同じ位置から取って返す（peak の式と 1:1） */
         const size_t mark_p = a->used;
-        s = nonki_mora_f0_prepare(w, a, ids, (int)n_ids, mc_mo, mc_mf, mc_cap, &mc_n);
+        s = nonki_mora_f0_prepare_ovr(w, a, ids, (int)n_ids, mc_mo, mc_mf, mc_cap, &mc_n,
+                                      sing ? sing->mora : NULL, sing ? (int)sing->mora_n : 0);   /* 歌の入口: plan_cb が埋めた値も読む */
         if (s != NONKI_OK) return s;
         a->used = mark_p;
+        if (mc_fe) nonki_mora_frame_ends(ids, (int)n_ids, mc_mo, mc_n, mc_fe);
         mc_bnd[0] = 0;
         for (int i = 0; i < n_ids; ++i) mc_bnd[i + 1] = mc_bnd[i] + st->d_hat[i];
     }
@@ -1409,7 +1768,7 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
         if (gdf & NONKI_GDF_MC) {
             gx->mc_on = 1;
             struct nonki_mcx *mc = mcx_of(gx);
-            mc->mo = mc_mo; mc->mf = mc_mf; mc->bnd = mc_bnd; mc->n_mora = mc_n;
+            mc->mo = mc_mo; mc->mf = mc_mf; mc->bnd = mc_bnd; mc->n_mora = mc_n; mc->fe = mc_fe;
             mc->fpw = nonki_mora_fp_weight(w);
             if (!mc->fpw) return NONKI_ERR_MISSING;
         }
@@ -1467,9 +1826,18 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
     im->olw     = (float *)nonki_alloc(a, sizeof(float) * (size_t)OLA_LEN);
     im->win     = (float *)nonki_alloc(a, sizeof(float) * NONKI_NFFT);
     /* re / im / frm は w_e と共用（生存期間の根拠は struct の注記）。w_e が NULL ならこれらも NULL */
+#if SPEC_ASYNC
+    {
+        float *sp = (float *)nonki_alloc(a, sizeof(float) * (size_t)ISTFT_END);
+        im->re  = sp ? sp + ISTFT_RE_OFF  : NULL;
+        im->im  = sp ? sp + ISTFT_IM_OFF  : NULL;
+        im->frm = sp ? sp + ISTFT_FRM_OFF : NULL;
+    }
+#else
     im->re      = im->w_e ? im->w_e + ISTFT_RE_OFF  : NULL;
     im->im      = im->w_e ? im->w_e + ISTFT_IM_OFF  : NULL;
     im->frm     = im->w_e ? im->w_e + ISTFT_FRM_OFF : NULL;
+#endif
 
     /* ⚠️ **全部の確保を検査する。最後の 1 つだけでは足りない。**
      * nonki_alloc は入らなければ NULL を返すが `used` を進めないので、
@@ -1495,6 +1863,14 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
     im->out_pos = 0;
     im->skip_hops = NONKI_NFFT / 2 / NONKI_HOP;
     im->obuf = (float *)nonki_alloc(a, sizeof(float) * (size_t)NONKI_OBUF_HOPS * NONKI_HOP);
+#if SPEC_ASYNC
+    im->sbuf = (float *)nonki_alloc(a, sizeof(float) * (size_t)NONKI_OBUF_HOPS * NONKI_HOP);
+    if (!im->sbuf) return NONKI_ERR_ARENA;
+    im->sfill = 0;
+    im->spec_pending = 0;
+    im->spec_tail = 0;
+    im->spec_err = NONKI_OK;
+#endif
     /* S6（T3）: token パイプ 3 段（frame 側の ac[] と同じ pipe_init。先頭はゼロパディング）と
      * 出力リング（nonki_stream_arena_used と 1:1） */
     for (int i = 0; i < 3; ++i) if (!pipe_init(&im->tok[i], a, AC_W, TOK_PAD)) return NONKI_ERR_ARENA;
@@ -1507,6 +1883,7 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
         im->exc = (struct nonki_exc *)nonki_alloc(a, sizeof(struct nonki_exc));
         if (!im->exc) return NONKI_ERR_ARENA;
         exc_reset(im->exc);
+        im->exc->qr_f0 = qr_f0; im->exc->qr_fm = qr_fm; im->exc->qr_f1 = qr_f1;
         if (g_f0w) {                                       /* 試験用の上書き */
             im->exc->f0w1 = g_f0w;
             im->exc->f0b1 = im->exc->f0w1 + (size_t)EXC_H * DEC_W * 3;
@@ -1543,13 +1920,25 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
     return NONKI_OK;
 }
 
+nonki_status nonki_stream_init_sing(nonki_stream *st, const nonki_weights *w,
+                                  nonki_arena *a, const int32_t *ids, int32_t n_ids,
+                                  float s_v, const float *bf, const nonki_sing_ctl *sing) {
+    NONKI_PROF_BEGIN(NONKI_PROF_INIT);
+    const nonki_status s = stream_init_body(st, w, a, ids, n_ids, s_v, bf, sing);
+    NONKI_PROF_END(NONKI_PROF_INIT);
+    return s;
+}
+
 nonki_status nonki_stream_init_bf(nonki_stream *st, const nonki_weights *w,
                                 nonki_arena *a, const int32_t *ids, int32_t n_ids,
                                 float s_v, const float *bf) {
-    NONKI_PROF_BEGIN(NONKI_PROF_INIT);
-    const nonki_status s = stream_init_body(st, w, a, ids, n_ids, s_v, bf);
-    NONKI_PROF_END(NONKI_PROF_INIT);
-    return s;
+    return nonki_stream_init_sing(st, w, a, ids, n_ids, s_v, bf, NULL);
+}
+
+nonki_status nonki_stream_set_sing(nonki_stream *st, const nonki_sing_ctl *sing) {
+    if (sing) NONKI_TRY(sing_check(sing));
+    st->sing = sing;
+    return NONKI_OK;
 }
 
 nonki_status nonki_stream_init(nonki_stream *st, const nonki_weights *w,
@@ -1609,7 +1998,7 @@ static nonki_status tok_pipe_advance_body(nonki_stream *st) {
     for (int bi = 0; bi < 3; ++bi) {
         t -= im->tok[bi].pad;
         NONKI_TRY(acblk_step(st, &im->tok[bi], &im->tokw[bi], tmp,
-                            bi == 2 && !gd_on ? slot : tmp, t, st->n_ids));
+                            bi == 2 && !gd_on ? slot : tmp, t, st->n_ids ACBLK_SPLIT_ARG(0)));
     }
     if (t != i_in - TOK_HALO) return NONKI_ERR_SHAPE;   /* 3 段 × TOK_PAD = TOK_HALO */
     if (gd_on) {
@@ -1649,12 +2038,25 @@ static nonki_status tok_pipe_advance(nonki_stream *st) {
     return s;
 }
 
+/* 歌の入口（DLS-580。nonki_sing_ctl の pos_hold / pos_lo）: 音素内の位置 within が pos_hold を越えたフレームが引く位置埋め込みの番号。
+ * pos_hold で止める。0 < pos_lo < pos_hold なら止めっぱなしにせず pos_lo〜pos_hold を往復する。表の外（NONKI_POS_MAX 以上）は引かない */
+static int sing_pos(const nonki_sing_ctl *g, int32_t within) {
+    int pi = g->pos_hold;
+    if (g->pos_lo > 0 && g->pos_lo < g->pos_hold) {
+        const int span = g->pos_hold - g->pos_lo;
+        const int t = ((int)within - g->pos_hold) % (2 * span);
+        pi = t < span ? g->pos_hold - t : g->pos_lo + (t - span);
+    }
+    return pi < NONKI_POS_MAX ? pi : NONKI_POS_MAX - 1;
+}
+
 /* CH フレームぶんの `hf`（length regulator の出力）を作る。
  * 参照実装の `repeat_interleave` + 位置埋め込みと同じ。
  * `f0` は絶対フレーム番号。範囲外（発話末尾より後ろ）は**ゼロ**にする */
 static nonki_status make_hf_body(nonki_stream *st, int32_t f0, float *out) {
     struct nonki_stream_impl *im = (struct nonki_stream_impl *)st->impl;
     const float *pos = im->pos;   /* init で解決済み（S1） */
+    const nonki_sing_ctl *sing = st->sing;   /* 歌の入口（NULL = 使わない） */
     struct nonki_gdx *gxm = gdx_of(im);
 
     /* このチャンクが跨ぐトークン範囲を先に求める */
@@ -1691,8 +2093,9 @@ static nonki_status make_hf_body(nonki_stream *st, int32_t f0, float *out) {
         const int32_t u = tok_of[k] + tok_halo;       /* ≥ 0。群 u / K、列 u mod K */
         const float *slot = im->tok_ring + (size_t)((u / TOK_K) % TOK_G) * AC_W * TOK_K;
         const int col = (int)(u % TOK_K);
-        const int pi = within_of[k] < NONKI_POS_MAX ? (int)within_of[k]
-                                                   : NONKI_POS_MAX - 1;
+        int pi = within_of[k] < NONKI_POS_MAX ? (int)within_of[k]
+                                              : NONKI_POS_MAX - 1;
+        if (sing && sing->pos_hold > 0 && within_of[k] > sing->pos_hold) pi = sing_pos(sing, within_of[k]);
         for (int c = 0; c < AC_W; ++c)
             out[(size_t)c * CH + k] =
                 slot[(size_t)c * TOK_K + col] + pos[(size_t)pi * AC_W + c];
@@ -1704,7 +2107,7 @@ static nonki_status make_hf_body(nonki_stream *st, int32_t f0, float *out) {
         int N = st->n_frames - f0;
         if (N > CH) N = CH;
         float fin[3 * CH];
-        NONKI_TRY(nonki_mora_frame_input(mc->mo, mc->mf, mc->n_mora, mc->bnd, (int)st->n_ids, f0, f0 + N, fin));
+        NONKI_TRY(nonki_mora_frame_input(mc->mo, mc->fe, mc->mf, mc->n_mora, mc->bnd, (int)st->n_ids, f0, f0 + N, fin));
         nonki_mora_fp_add(mc->fpw, out, CH, N, fin);
     }
     return NONKI_OK;
@@ -1716,6 +2119,75 @@ static nonki_status make_hf(nonki_stream *st, int32_t f0, float *out) {
     NONKI_PROF_END(NONKI_PROF_HF);
     return s;
 }
+
+#if SPEC_ASYNC
+/* 実行者で走る。触るのは exc / iSTFT の状態・re / im / frm・o1539（読むだけ）・sbuf / sfill だけ */
+static void spec_job(void *ctx) {
+    nonki_stream *st = (nonki_stream *)ctx;
+    struct nonki_stream_impl *im = (struct nonki_stream_impl *)st->impl;
+    nonki_status s = exc_drain(st, im, im->exc);
+    if (s == NONKI_OK && im->spec_put) {
+        const float *mag = im->o1539;
+        const float *cosv = mag + (size_t)NONKI_NBINS * HEAD_COLS;
+        const float *sinv = cosv + (size_t)NONKI_NBINS * HEAD_COLS;
+        s = exc_put_y_bins(st, im, mag, cosv, sinv, HEAD_COLS, im->spec_t);
+    }
+    im->spec_err = s;
+}
+
+/* 渡した spec_job の終わりを待ち、出た hop を obuf に足す。合成タスクだけが呼ぶ */
+static nonki_status spec_join(nonki_stream *st, struct nonki_stream_impl *im) {
+    (void)st;
+    if (!im->spec_pending) return NONKI_OK;
+    if (g_bg_post && g_bg_wait) g_bg_wait();
+    im->spec_pending = 0;
+    if (im->spec_err != NONKI_OK) return im->spec_err;
+    if (im->sfill > 0) {
+        if (im->ofill + im->sfill > NONKI_OBUF_HOPS) return NONKI_ERR_ARENA;
+        memcpy(im->obuf + (size_t)im->ofill * NONKI_HOP, im->sbuf, sizeof(float) * (size_t)im->sfill * NONKI_HOP);
+        im->ofill += im->sfill;
+        im->sfill = 0;
+    }
+    return NONKI_OK;
+}
+#endif
+
+#if SPEC_ASYNC
+size_t nonki_stream_spec_scratch_bytes(int with_ola) {
+    return sizeof(float) * ((size_t)ISTFT_END + NONKI_NFFT + (with_ola ? 2 * (size_t)OLA_LEN : 0));
+}
+
+/* spec_job が最もよく触る re / im / frm・win（bytes が足りれば ola / olw も）を、呼び出し側の領域（内部 SRAM など）に移す。
+ * init の直後・最初の pull の前に 1 回だけ呼ぶ。arena の確保はそのまま（arena の大きさは変わらない）。
+ * 値は写すので PCM は同じ。領域は発話が終わる（nonki_stream_quiesce の後）まで保つこと */
+nonki_status nonki_stream_set_spec_scratch(nonki_stream *st, float *buf, size_t bytes) {
+    struct nonki_stream_impl *im = (struct nonki_stream_impl *)st->impl;
+    if (!buf || bytes < nonki_stream_spec_scratch_bytes(0) || ((uintptr_t)buf & 15u)) return NONKI_ERR_ARENA;
+    if (im->spec_pending || st->pushed != 0) return NONKI_ERR_SHAPE;
+    float *win = buf + ISTFT_END;
+    memcpy(win, im->win, sizeof(float) * NONKI_NFFT);
+    if (bytes >= nonki_stream_spec_scratch_bytes(1)) {     /* 重ね合わせのリングも移す */
+        float *ola = win + NONKI_NFFT, *olw = ola + OLA_LEN;
+        memcpy(ola, im->ola, sizeof(float) * (size_t)OLA_LEN);
+        memcpy(olw, im->olw, sizeof(float) * (size_t)OLA_LEN);
+        im->ola = ola;
+        im->olw = olw;
+    }
+    im->re = buf + ISTFT_RE_OFF;
+    im->im = buf + ISTFT_IM_OFF;
+    im->frm = buf + ISTFT_FRM_OFF;
+    im->win = win;
+    return NONKI_OK;
+}
+
+/* 実行者に渡したままのスペクトル側の仕事を待つ（nonkitts_stream.h）。返り値は待った仕事の数 */
+int nonki_stream_quiesce(nonki_stream *st) {
+    struct nonki_stream_impl *im = (struct nonki_stream_impl *)st->impl;
+    if (!im || !im->spec_pending) return 0;
+    (void)spec_join(st, im);
+    return 1;
+}
+#endif
 
 /* パイプラインを CH フレーム進める。出力は `pcm`（CH * HOP サンプル） */
 static nonki_status step_chunk_body(nonki_stream *st) {
@@ -1775,6 +2247,13 @@ static nonki_status step_chunk_body(nonki_stream *st) {
         if (s != NONKI_OK) return s;
     }
 
+#if defined(NONKI_HEAD_SKIP_UNUSED) && NONKI_HEAD_SKIP_UNUSED
+    /* `-DNONKI_HEAD_SKIP_UNUSED=1`: このチャンクの出力がすべて発話の外（プリロール t + CH <= 0 / 末尾の後 t >= n_frames）なら、
+     * hdown + GELU（hr）を省く。hr を読むのは下の hout だけで、その群も全部 continue するので値は変わらない。
+     * F0 ヘッド（exc_f0_chunk）は hr でなく h を読むので、発話の外の列も含めて h 全体をそのまま渡す。 */
+    if (t + CH > 0 && t < st->n_frames)
+#endif
+    {
     NONKI_PROF_BEGIN(NONKI_PROF_HEAD);
 #if NONKI_DEC_OC
     NONKI_TRY(nonki_conv1d_wr_oc(im->hr, h, hdw, hdb, DEC_W, NONKI_DEC_HEAD, 1, CH, 0, CH, st->a));
@@ -1783,6 +2262,8 @@ static nonki_status step_chunk_body(nonki_stream *st) {
     NONKI_TRY(nonki_conv1d_w(im->hr, h, hdw, hdb, DEC_W, NONKI_DEC_HEAD, 1, CH, st->a));
     nonki_gelu(im->hr, (size_t)NONKI_DEC_HEAD * CH);
 #endif
+    NONKI_PROF_END(NONKI_PROF_HEAD);
+    }
 
     /* ⚠️ **既定では hout を CH フレームまとめて計算する。** 1 フレームずつにすると
      * `o1539` が 49,248 B → 6,160 B に減る（`-DNONKI_MEM_HEAD_PF=1`）。
@@ -1790,7 +2271,6 @@ static nonki_status step_chunk_body(nonki_stream *st) {
      *    それは fp32 時代の**ホスト**の値だった**（[C-055](../docs/decisions.md#c-055):
      *    ホストの時間は実機の内訳を予測しない）。**実機（CoreS3 / W8A8+PIE）で
      *    測り直した値は M-139 §6 にある（粒度 4 で xRT 0.483 / 粒度 1 で 0.700）。** */
-    NONKI_PROF_END(NONKI_PROF_HEAD);
 
     /* HEAD_COLS 列ずつ hout を計算して iSTFT に流す。**既定は HEAD_COLS == CH = 1 群**で、
      * そのとき `nonki_conv1d_wr(..., 0, CH, ...)` は `nonki_conv1d_w(..., CH, ...)` の
@@ -1798,10 +2278,15 @@ static nonki_status step_chunk_body(nonki_stream *st) {
 #if NONKI_G_EXCITE
     /* F0 ヘッド（h = 幹の出力）→ このチャンクで確定した F0 / v を足し、出せる X を出す */
     {
+#if SPEC_ASYNC
+        NONKI_TRY(spec_join(st, im));     /* 前のチャンクの spec_job が exc を読み終えるまで待つ（exc に触る最初の場所） */
+#endif
         NONKI_PROF_BEGIN(NONKI_PROF_F0H);
-        exc_f0_chunk(im->exc, h, t, st->n_frames);
+        exc_f0_chunk(im->exc, h, t, st->n_frames, st->sing);
         NONKI_PROF_END(NONKI_PROF_F0H);
+#if !SPEC_ASYNC
         NONKI_TRY(exc_drain(st, im, im->exc));
+#endif
     }
 #endif
     const float *mag = im->o1539;
@@ -1814,13 +2299,37 @@ static nonki_status step_chunk_body(nonki_stream *st) {
      *    t < 0 の step だけ。粒度を下げると効く群が増える。 */
     if (t + g0 + HEAD_COLS - 1 < 0 || t + g0 >= st->n_frames) continue;
     NONKI_PROF_BEGIN(NONKI_PROF_HEAD);
+#if defined(NONKI_HOUT_QX_SCRATCH) && NONKI_HOUT_QX_SCRATCH
+    /* 量子化入力の置き場を呼び出し側の領域（st->hout_qx。無い・足りないときは arena）にする。値は同じ */
+    NONKI_TRY(nonki_conv1d_wr_oc_with_qx(im->o1539, im->hr, how, hob, NONKI_DEC_HEAD, 1539, 1,
+                               CH, g0, g0 + HEAD_COLS, st->a, st->hout_qx, st->hout_qx_bytes));
+#else
     NONKI_TRY(nonki_conv1d_wr_oc(im->o1539, im->hr, how, hob, NONKI_DEC_HEAD, 1539, 1,
                                CH, g0, g0 + HEAD_COLS, st->a));
+#endif
     NONKI_PROF_END(NONKI_PROF_HEAD);
+#if SPEC_ASYNC
+    (void)mag; (void)cosv; (void)sinv;    /* Y の格納と iSTFT は、下で spec_job に渡す */
+#elif NONKI_G_EXCITE && defined(NONKI_EXC_Y_BIN_MAJOR) && NONKI_EXC_Y_BIN_MAJOR
+    NONKI_TRY(exc_put_y_bins(st, im, mag, cosv, sinv, HEAD_COLS, t + g0));
+#else
     for (int m = g0; m < g0 + HEAD_COLS; ++m) {
         const int32_t tt = t + m;          /* decoder 最終段の出力の絶対時刻 */
         if (tt < 0 || tt >= st->n_frames) continue;   /* 発話に存在しない */
 #if NONKI_G_EXCITE
+#if defined(NONKI_EXC_DIRECT) && NONKI_EXC_DIRECT
+        {   /* 励起がそろったフレームは、o1539 から直接読んで Y のリングへの往復を省く（NONKI_EXC_Y_BIN_MAJOR のときは使わない） */
+            struct nonki_exc *x = im->exc;
+            const int32_t need = tt + 2 < st->n_frames ? tt + 2 : st->n_frames - 1;
+            if (x->next_x == tt && x->known >= need) {
+                exc_emit(st, im, x, tt, mag + (m - g0), HEAD_COLS);
+                x->ymax = tt;
+                ++x->next_x;
+                NONKI_TRY(istft_flush_ready(st, im));
+                continue;
+            }
+        }
+#endif
         exc_put_y(im->exc, mag, cosv, sinv, m - g0, HEAD_COLS, tt);
         NONKI_TRY(exc_drain(st, im, im->exc));
 #else
@@ -1828,7 +2337,19 @@ static nonki_status step_chunk_body(nonki_stream *st) {
         NONKI_TRY(istft_flush_ready(st, im));
 #endif
     }
+#endif
     }   /* HEAD_COLS 群 */
+#if SPEC_ASYNC
+    /* 従来の順（exc_drain → hout → exc_put_y_bins）の後ろ 2 つの exc 側を、実行者にまとめて渡す。
+     * 渡したものは次のチャンクの F0 ヘッドの前（spec_join）か、pull の終わりで合流する */
+    im->spec_t = t;
+    im->spec_put = !(t + CH <= 0 || t >= st->n_frames);
+    im->spec_tail = t + CH >= st->n_frames;
+    im->spec_err = NONKI_OK;
+    im->spec_pending = 1;
+    if (g_bg_post) g_bg_post(spec_job, st);
+    else spec_job(st);
+#endif
     return NONKI_OK;
 }
 
@@ -1866,7 +2387,14 @@ nonki_status nonki_stream_pull_ptr(nonki_stream *st, const float **pcm, int32_t 
     *n_out = 0;
     *pcm = NULL;
     obuf_retire(st, im);                                  /* 前回返した分をここで退ける */
+#if SPEC_ASYNC
+    if (st->emitted >= st->n_frames) {                     /* 発話の終わり */
+        (void)nonki_stream_quiesce(st);                    /* 実行者に渡したままの分を残さない */
+        return NONKI_OK;
+    }
+#else
     if (st->emitted >= st->n_frames) return NONKI_OK;      /* 発話の終わり */
+#endif
 
     /* CH フレームぶん溜まるまでパイプラインを進める。
      * warmup（遅延 38 フレーム）の間は obuf に何も溜まらない。
@@ -1888,6 +2416,14 @@ nonki_status nonki_stream_pull_ptr(nonki_stream *st, const float **pcm, int32_t 
      *    「1 フレーム早く」は検出できず `- 8` も 2 残差を見逃すので、条件を触るなら `- (CH+2)` で
      *    確かめること（`make stream` の多文 G2 は ≡ 3, 4 の文を含む = T2a）。 */
     while (im->ofill < CH && st->emitted + im->ofill < st->n_frames) {
+#if SPEC_ASYNC
+        /* 最後のフレームの Y まで渡し終えていれば、次の step より先に合流で出し切れるかを見る */
+        if (im->spec_pending && im->spec_tail) {
+            NONKI_TRY(spec_join(st, im));
+            if (im->ofill > st->ofill_max) st->ofill_max = im->ofill;
+            continue;
+        }
+#endif
         nonki_status s = step_chunk(st);
         if (s != NONKI_OK) return s;
         /* ⚠️ `used` ではなく `peak` を見る。W8A8 の activation 作業領域は
@@ -1902,6 +2438,10 @@ nonki_status nonki_stream_pull_ptr(nonki_stream *st, const float **pcm, int32_t 
          * チャンク境界で切り上がるぶんだけ余裕を持たせる */
         if (st->pushed > st->n_frames + NONKI_LATENCY + 2 + 2 * CH) break;
     }
+#if SPEC_ASYNC
+    /* 打ち切りで抜けたときも、渡した分は出す */
+    if (im->ofill < CH && im->spec_pending) NONKI_TRY(spec_join(st, im));
+#endif
 
     int32_t n = im->ofill < CH ? im->ofill : CH;
     if (st->emitted + n > st->n_frames) n = st->n_frames - st->emitted;
@@ -1931,4 +2471,7 @@ nonki_status nonki_stream_set_f0shape(nonki_stream *st, const nonki_f0shape *p) 
 nonki_status nonki_stream_get_f0shape(const nonki_stream *st, nonki_f0shape *p) { (void)st; (void)p; return NONKI_ERR_MISSING; }
 nonki_status nonki_stream_set_vnoise(nonki_stream *st, float v) { (void)st; (void)v; return NONKI_ERR_MISSING; }
 nonki_status nonki_stream_get_vnoise(const nonki_stream *st, float *v) { (void)st; (void)v; return NONKI_ERR_MISSING; }
+nonki_status nonki_stream_set_qrise(nonki_stream *st, const nonki_qrise *p) { (void)st; (void)p; return NONKI_ERR_MISSING; }
+nonki_status nonki_stream_get_qrise(const nonki_stream *st, nonki_qrise *p) { (void)st; (void)p; return NONKI_ERR_MISSING; }
+void nonki_stream_qrise_frames(const nonki_stream *st, int32_t *f0, int32_t *fm, int32_t *f1) { (void)st; *f0 = *fm = *f1 = -1; }
 #endif

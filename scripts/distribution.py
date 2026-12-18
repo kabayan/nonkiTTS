@@ -8,8 +8,8 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parent.parent
-JS_FILES = ['index.html', 'main.js', 'voices.json', 'nonki_web5.mjs', 'nonki_web5.wasm', 'embedding.js', 'embed.html', 'example.html',
-            'icon-32.png', 'icon-192.png', 'LICENSE.txt', 'NOTICE.txt', 'NOTICE-dictionary.txt', 'NOTICE-openjtalk.txt']
+JS_FILES = ['index.html', 'main.js', 'engine.js', 'voices.json', 'nonki_web5.mjs', 'nonki_web5.wasm', 'embedding.js', 'embed.html', 'example.html',
+            'icon-32.png', 'icon-192.png', 'LICENSE.txt', 'NOTICE.txt', 'NOTICE-dictionary.txt', 'NOTICE-openjtalk.txt', 'NOTICE-english.txt']
 
 
 def digest(path):
@@ -41,8 +41,16 @@ def main():
         assert p.resolve().is_relative_to(ROOT) and p.is_file() and not p.is_symlink(), name
         assert p.stat().st_size == value['bytes'] and digest(p) == value['sha256'], name
     voices = json.loads((ROOT / 'js/voices.json').read_text())
-    assert [v['id'] for v in voices['voices']] == ['man2', 'female2']
-    for record in [voices['dict']] + [v[k] for v in voices['voices'] for k in ['model', 'userdict', 'reference', 'irodori']]:
+    firmware = json.loads((ROOT / 'esp32/firmware.json').read_text())
+    release = json.loads((ROOT / 'release.json').read_text())
+    ids = [v['id'] for v in voices['voices']]
+    assert len(ids) == len(set(ids)) == 17 and ids == list(firmware['voices']) == [v['id'] for v in release['voices']]
+    assert release['version'] == firmware['version']
+    assert release['wasmSha256'] == digest(ROOT / 'js/nonki_web5.wasm') and release['firmware']['sha256'] == digest(ROOT / 'esp32/firmware/app/nonkitts_m5.bin')
+    for record in [f for v in firmware['voices'].values() for f in v['files']]:
+        p = (ROOT / 'esp32' / record['file']).resolve()
+        assert p.is_relative_to(ROOT) and p.stat().st_size == record['bytes'] and digest(p) == record['sha256'], p
+    for record in list(voices['dicts'].values()) + [v[k] for v in voices['voices'] for k in ['model', 'userdict', 'reference', 'irodori'] if k in v]:
         p = (ROOT / 'js' / record['file']).resolve()
         assert p.is_relative_to(ROOT / 'assets')
         assert p.stat().st_size == record['bytes'] and digest(p) == record['sha256'], p

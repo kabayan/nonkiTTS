@@ -164,6 +164,20 @@ size_t nonki_kanji_workbytes(void);
  *    「減りすぎていないか」を人が見られるようにしてある。 */
 size_t nonki_kanji_vitbytes(size_t arena_n);
 
+/* 桁区切りのカンマを NUL 終端の s の上で落とし、新しい長さを返す（辞書経路が text2mecab の前に呼ぶ）。
+ * 対象: 「1〜3 桁の数字、その後にカンマ + 3 桁の数字の組が 1 つ以上、その後に数字も『カンマ + 数字』も続かない」並び。
+ *       数の前が数字・「数字 + カンマ」・「数字 + 小数点」のときは対象にしない。数字・カンマ・小数点は半角と全角の両方。
+ * 例: 3,000円 → 3000円、３，０００ → ３０００、3,000.5 → 3000.5。1,2,3 / 1,0000 / 1,000,00 / 1234,567 はそのまま。
+ * ホストの写し: src/nonkitts/digit_comma.py（同じ規則。変えるときは両方）。 */
+size_t nonki_kanji_strip_digit_commas(char *s);
+
+/* 記号を読みのある語に替えて dst に書き、長さを返す（辞書経路が桁区切りのカンマの後・text2mecab の前に呼ぶ）。
+ * dst に入らなければ (size_t)-1（1 B の記号が最大 12 B になる）。src と dst は重ねない。src は NUL 終端。
+ * 式（数と演算子だけの並びに = + × ÷ * がある）の - → 引く、/ → ÷、* → ×。負の数の - → マイナス。1 つだけの = → イコール、# → シャープ。
+ * 電話番号・郵便番号・日付・範囲（090-1234-5678、100-0001、2026-12-18、12/18、3-4人、10時-12時）と USB-C はそのまま。
+ * ホストの写し: src/nonkitts/symbol_reading.py（規則の全文と例もそこ。変えるときは両方）。 */
+size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src);
+
 /* 作業領域は呼び出し側が渡す（Viterbi 用。K-2 の arena）。 */
 nonki_kanji_status nonki_kanji_to_ids(const jdict_t *d,
                                     const char *text, size_t nbytes,
@@ -209,6 +223,21 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
                                        int32_t *n_ids, int *n_tokens,
                                        unsigned opts,
                                        const nonki_pf_vocab *pv, uint8_t *pf, int *pf_ok);
+
+/* DLS-642: _pf に、ユーザー辞書の行の 5 列目（拍の高低、節 pitch）を記号ごとの符号の列にしたものを足す（csrc/mora_f0.h の NONKI_PITCH_*）。
+ * pitch = 置き場 [ids_cap]（NULL なら `_pf` と同じ）。arena の外に置くこと。合成の前に `nonki_mora_f0_set_pitch` に渡す。
+ * *pitch_ok = 高低を当てた語の数（> 0）/ 0 高低を持つ語が無い（列は全部 0）/ -1 高低を持つ語はあったが 1 語も当てられず全部 0
+ * （語のモーラの数の合計が ids のモーラの数と合わない、語の高低の拍の数が語のモーラの数と違う、置き場が足りない）。
+ * 拍の数の違う語・置き場に入らない語だけは高低なし（予測のまま）にして、他の語には当てる。pf と pitch は互いに独立（片方だけでもよい）。 */
+#define NONKI_KANJI_PITCH_POOL 256   /* 1 文で高低を持つ語の拍の合計の上限（超えた語は高低なし = 予測のまま、*pitch_ok = -1） */
+nonki_kanji_status nonki_kanji_to_ids_pfp(const jdict_t *d, const jdict_t *user,
+                                        const char *text, size_t nbytes,
+                                        void *arena, size_t arena_n,
+                                        int32_t *ids, int32_t ids_cap,
+                                        int32_t *n_ids, int *n_tokens,
+                                        unsigned opts,
+                                        const nonki_pf_vocab *pv, uint8_t *pf, int *pf_ok,
+                                        uint8_t *pitch, int *pitch_ok);
 
 /* 重みの語彙の大きさ（nonki_weights_vocab の値）から opts を決める。57 以下 → 0、それより大きい → 両方。
  * ⚠️ 判定は「埋め込みの行数が 57 を超える」だけ。案 c で語彙を 58 にしたのは fy を足したからで、

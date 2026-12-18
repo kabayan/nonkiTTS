@@ -2,7 +2,7 @@
 
 対象は **M5Stack AtomS3R（ESP32-S3、8 MB flash / 8 MB PSRAM）+ Atomic Echo Base（ES8311）** です。別ボードや別の音声出力基板向けの書き込みイメージではありません。
 
-男声 `man2` または女声 `female2` を選んで書き込みます。モデルと辞書はブラウザ版と同じ配布候補です。
+日本語 9 声（`man2`〜`man6`・`female2`〜`female5`）と英語 8 声（`man2-en`〜`man6-en`・`female2-en`〜`female4-en`）から 1 声を選んで書き込みます。ファームウェアは全声共通で、モデルと辞書はブラウザ版と同じものです。英語の声は英文だけを読みます。
 
 ## ビルド済みファームウェアを書き込む
 
@@ -17,9 +17,9 @@ python esp32/flash.py --voice man2 --port /dev/ttyACM0 --dry-run
 python esp32/flash.py --voice man2 --port /dev/ttyACM0
 ```
 
-女声は `--voice female2` に替えます。bootloader・partition table・app・辞書・ユーザー辞書をまとめて書き込むので、以前のファームウェアと区画構成を置き換えます。必要な旧ファームウェアはあらかじめ手元に保存してください。
+別の声は `--voice female2` や `--voice man2-en` のように指定します。bootloader・partition table・app・声・辞書・ユーザー辞書（日本語の声だけ）をまとめて書き込むので、以前のファームウェアと区画構成を置き換えます。必要な旧ファームウェアはあらかじめ手元に保存してください。
 
-起動後に BtnA を押すと、同梱の日本語の 3 文を順に発話します。文の例は [v5_messages/nonki_messages.h](boards/m5unified/v5_messages/nonki_messages.h) を参照してください。USB シリアルコンソール（115200 bps）へ漢字かな交じりの文を送っても発話できます。ビルド時の音量は 30、合成 arena は 174,080 B です。
+起動後に BtnA を押すと、声の言語に合わせた 3 文を順に発話します。日本語の文の例は [v5_messages/nonki_messages.h](boards/m5unified/v5_messages/nonki_messages.h) を参照してください。USB シリアルコンソール（115200 bps）へ漢字かな交じりの文（英語の声では英文）を送っても発話できます。ビルド時の音量は 30、合成 arena は 174,080 B です。
 
 ## ソースからビルド
 
@@ -28,11 +28,11 @@ ESP-IDF **v5.5** をインストールし、その環境を有効にしてから
 ```sh
 export IDF_PATH=/path/to/esp-idf
 source "$IDF_PATH/export.sh"
-bash esp32/build.sh man2
+bash esp32/build.sh
 python esp32/flash.py --voice man2 --port /dev/ttyACM0 --built
 ```
 
-出力は `esp32/.build/man2/`（女声は `female2/`）。共有辞書を `assets/dict.bin.gz` から展開して使用します。開発リポジトリの学習成果物や LAN のサーバーへのアクセスは不要です。
+出力は `esp32/.build/` です。ビルドは全声共通で、声は `flash.py` が別の区画に書き込みます。開発リポジトリの学習成果物や LAN のサーバーへのアクセスは不要です。
 
 サンプル文を変えるには [nonki_messages.h](boards/m5unified/v5_messages/nonki_messages.h) を編集して再ビルドします。重みを変更せず、読みや合成の処理を改造する場合は `csrc/` と `esp32/main/` が入口です。
 
@@ -40,17 +40,18 @@ python esp32/flash.py --voice man2 --port /dev/ttyACM0 --built
 
 | 用途 | offset | サイズ |
 | --- | --- | --- |
-| app | `0x10000` | `0x300000` |
-| 辞書 | `0x310000` | `0x2e0000` |
-| ユーザー辞書 | `0x5f0000` | `0x80000` |
+| app | `0x10000` | `0x1c0000` |
+| 声 | `0x1d0000` | `0x140000` |
+| 辞書（日本語または英語） | `0x310000` | `0x2e0000` |
+| ユーザー辞書（日本語の声だけ） | `0x5f0000` | `0x80000` |
 
-ユーザー辞書は先頭 64 B の `SUD1` ヘッダー（長さと SHA-256）付きで書き込みます。`flash.py` が同梱の辞書から領域イメージを作成するため、裸の `user.bin` をそのまま `0x5f0000` へ書き込まないでください。
+ユーザー辞書は先頭 64 B の `SUD1` ヘッダー（長さと SHA-256）付きで書き込みます。`flash.py` は、ヘッダーを付けた `assets/user-image*.bin` を書き込みます。裸の `user.bin` をそのまま `0x5f0000` へ書き込まないでください。
 
 `manifest.json` は配布するバイナリの hash を保持します。自分でビルドしたファームウェアは `--built` で選択します。コード、モデル、辞書と必要な NOTICE は対応する一式で使用してください。
 
 ## ブラウザから書き込む
 
-https://kabayan.github.io/nonkiTTS/esp32/ を PC の Chrome / Edge で開きます。声を選び「ファームウェアを準備」で取得・照合し、USB で端末に接続して「書き込みへ進む」を押します。現在のファームウェアと区画表・辞書を置き換える旨のダイアログが出ます。確認して「上書きして書き込む」を押すまで書き込みは始まりません。キャンセルすると中止します。
+https://kabayan.github.io/nonkiTTS/esp32/ を PC の Chrome / Edge で開きます。声を選び「ファームウェアを準備」で取得・照合し、USB で端末に接続して「書き込みへ進む」を押します。現在のファームウェアと区画表・声・辞書を置き換える旨のダイアログが出ます。確認して「上書きして書き込む」を押すまで書き込みは始まりません。キャンセルすると中止します。
 
 ## Bluetooth の発話・音量
 

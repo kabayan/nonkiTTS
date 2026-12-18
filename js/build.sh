@@ -44,6 +44,7 @@ $ROOT/csrc/jdict.c
 $ROOT/csrc/accent.c
 $ROOT/csrc/njd_rules.c
 $ROOT/csrc/label_ids.c
+$ROOT/csrc/en_front.c
 $ROOT/esp32/main/nonki_kanji.c
 $ROOT/esp32/main/nonki_pcm.c
 "

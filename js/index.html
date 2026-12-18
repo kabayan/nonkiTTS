@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nonkiTTS v5 — 声を選んで喋らせるデモ</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="v5 の声（man2 / female2）を、サーバー無しでブラウザだけで合成するデモ。端末（AtomS3R）と同じ C のコアを WebAssembly にしている。">
+<meta name="description" content="v5 の声（日本語 9・英語 8）を、サーバー無しでブラウザだけで合成するデモ。端末（AtomS3R）と同じ C のコアを WebAssembly にしている。">
 <link rel="icon" href="icon-32.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -37,12 +37,12 @@ button:disabled { opacity:.5; cursor:default; }
 fieldset { border:1px solid var(--line); border-radius:6px; margin:0 0 1rem; padding:.5rem .9rem .8rem; }
 legend { padding:0 .4rem; color:var(--muted); font-size:.85rem; }
 fieldset label { display:inline-block; margin:.25rem 1.2rem .25rem 0; }
-.refs { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:.5rem; }
-.refs figure { flex:1 1 15rem; margin:0; border:1px solid var(--line); border-radius:8px; padding:.6rem .8rem .8rem; background:var(--bg); }
-.refs figure.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
-.refs label.who { display:flex; align-items:center; gap:.3rem; font-weight:600; margin:0 0 .2rem; cursor:pointer; }
-.refs .cap { color:var(--muted); font-size:.85rem; margin:.4rem 0 .15rem; }
-.refs .txt { color:var(--muted); font-size:.8rem; }
+.voices { display:grid; grid-template-columns:repeat(auto-fill,minmax(11.5rem,1fr)); gap:.4rem; }
+.voices label { display:flex; align-items:center; gap:.3rem; margin:0; padding:.35rem .6rem; border:1px solid var(--line); border-radius:6px; background:var(--bg); cursor:pointer; }
+.voices label:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.refs { display:flex; flex-wrap:wrap; gap:.75rem; margin:.5rem 0; }
+.refs figure { flex:1 1 15rem; margin:0; }
+.refs figcaption { color:var(--muted); font-size:.85rem; }
 .refs audio { width:100%; }
 #bar-wrap { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin:.5rem 0 .25rem; }
 #bar { height:100%; width:0%; background:var(--accent); }
@@ -61,8 +61,8 @@ code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-si
 <p><a href="../">nonkiTTS</a> · <a href="https://github.com/kabayan/nonkiTTS/blob/main/js/README.md">JS の導入手順</a> · <a href="../esp32/">ESP32 版</a></p>
 <h1><img src="icon-192.png" alt="" width="40" height="40" style="vertical-align:middle;border-radius:8px;margin-right:.5rem">nonkiTTS v5 — 声を選んで喋らせるデモ</h1>
 <p class="note"><strong>nonkiTTSのコードやモデルを利用、改造しても自らのWebページやESP32プロジェクトへの利用は、ライセンスに反しない限りにおいて私用、商用で自由に行なえます。</strong></p>
-<p class="sub">nonkiTTS v5 は、<a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a>（MIT）を参考に、声を作るパイプラインを大きく作り直した ESP32 向けの日本語の小型音声合成です。
-声は、CC0 / Public Domain のコーパスの文を Irodori-TTS で読ませた音声から学習しています。
+<p class="sub">nonkiTTS v5 は、<a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a>（MIT）を参考に、声を作るパイプラインを大きく作り直した ESP32 向けの小型音声合成です。日本語 9 声と英語 8 声から選べます。
+声は、公開コーパスの文を音声合成で読ませた音声から学習しています（<a href="./NOTICE.txt">声ごとの素材</a>）。
 形態素解析もアクセント推定も音声合成も、全部このページの中で動きます。入力した文はサーバーに送りません。</p>
 
 <details class="warn">
@@ -74,11 +74,10 @@ sanoTTS-jp の C99 推論コアと漢字経路（形態素解析・アクセン�
 </details>
 
 <div class="panel">
-  <fieldset>
-    <legend>声</legend>
-    <div class="refs" id="refs"></div>
-  </fieldset>
-  <label for="text"><strong>読ませる文</strong>（漢字かな交じり文をそのまま）</label>
+<div id="voices"></div>
+  <div class="refs" id="refs"></div>
+  <p class="sub">選んだ声だけを初回に読み込みます（声 約 1.2 MB + 辞書 約 2 MB）。</p>
+  <label for="text"><strong>読ませる文</strong><span id="text-label">（漢字かな交じり文をそのまま）</span></label>
   <div class="presets" id="presets"></div>
   <textarea id="text" rows="3" spellcheck="false"></textarea>
   <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:10px;">
@@ -122,12 +121,13 @@ sanoTTS-jp の C99 推論コアと漢字経路（形態素解析・アクセン�
 <details class="sec">
 <summary><h2>帰属とライセンス</h2></summary>
 <ul>
-  <li>声の重み（man2・female2）と再生用のコード: <a href="./LICENSE.txt">MIT</a>。声は CC0 / Public Domain のコーパスの文を Irodori-TTS で読ませた音声だけから学習しています（つくよみちゃんコーパス由来の教師・ラベル・重みは使っていません）。</li>
-  <li>学習素材の音声: <a href="https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small" rel="noopener">Irodori-TTS v4.1 Small</a>（Aratako/Irodori-TTS-v4.1-Small、作者 Chihiro Arata、<a href="https://choosealicense.com/licenses/mit/" rel="noopener">MIT</a>）で生成した音声で声を学習しています。
+  <li>声の重み（17 声）と再生用のコード: <a href="./LICENSE.txt">MIT</a>。声ごとの学習素材と、来歴が分かっていない点は <a href="./NOTICE.txt">NOTICE.txt</a> に書いています。</li>
+  <li>学習素材の音声: <a href="https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small" rel="noopener">Irodori-TTS v4.1 Small</a>（Aratako/Irodori-TTS-v4.1-Small、作者 Chihiro Arata、<a href="https://choosealicense.com/licenses/mit/" rel="noopener">MIT</a>）で生成した音声で日本語の声を学習しています。英語の声の教師は Qwen3-TTS、参照音声の作成には Chatterbox なども使っています。
     Irodori には 4 項目の Ethical Restrictions（なりすまし禁止・誤情報への利用禁止・声の偶然の類似に関する免責・責任の免責）があり、
     <strong>このデモの利用者にも、他人へのなりすましと、人を誤解させる・誤情報を広める目的での利用をしないことを求めます。</strong>
     原文は <a href="./NOTICE.txt">NOTICE.txt</a>。</li>
-  <li>辞書: NAIST-JDIC 由来。<a href="./NOTICE-dictionary.txt">NOTICE-dictionary.txt</a>。</li>
+  <li>日本語の辞書: NAIST-JDIC 由来。<a href="./NOTICE-dictionary.txt">NOTICE-dictionary.txt</a>。</li>
+  <li>英語の辞書と読みの推定: The CMU Pronouncing Dictionary と g2p_en。<a href="./NOTICE-english.txt">NOTICE-english.txt</a>。</li>
   <li>Open JTalk（NJD / JPCommon 系、修正 BSD）: <a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>。</li>
   <li>その他の帰属・注意: <a href="./NOTICE.txt">NOTICE.txt</a>。</li>
 </ul>

@@ -266,8 +266,412 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
                                        int32_t *n_ids, int *n_tokens,
                                        unsigned opts,
                                        const nonki_pf_vocab *pv, uint8_t *pf, int *pf_ok) {
-    nonki_pf_word pw[KJ_FEAT_TOK];             /* DLS-474: 語ごとの文の情報（pf を渡したときだけ使う。352 B） */
+    return nonki_kanji_to_ids_pfp(d, user, text, nbytes, arena, arena_n, ids, ids_cap, n_ids, n_tokens, opts, pv, pf, pf_ok, NULL, NULL);
+}
+
+static uint8_t s_pitch_pool[NONKI_KANJI_PITCH_POOL];   /* DLS-642: 高低を持つ語の符号（1 文の間だけ） */
+
+/* DLS-646: 語の拍の数を、ラベルを作るとき（jpcommon_label.c の JPCommonLabel_push_word）と同じ数え方で数える:
+ * NJD のノードの発音（ラベルに渡す直前の値）を、jpcommon_mora_list の最長一致で 1 拍、
+ * ’（無声化の印）は数えない、表に無い字が出たらそのノードの残りを数えない（push_word は break する）。
+ * ー は前に音素があり、読点などの間（発音が 、？！ だけの語）が挟まらないときだけ 1 拍（文頭・間の後の ー は無視される）。
+ * st は文の頭からノードを順に数える間の状態（ph = 前に音素がある、pau = 間が挟まった）。
+ * 読みの小さいかなを数えない数え方（pred_feats.c）だと ニィ が 1 拍になり、ids（ニ・ィ の 2 拍）と合わない。
+ * 表は Open JTalk の jpcommon_rule_utf_8.h をそのまま読む（書き写さない）。他の表は使わない。
+ * Python の nonkitts.jdict.label_moras と同じ規則 */
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#endif
+#include "openjtalk/jpcommon_rule_utf_8.h"
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+typedef struct { int ph, pau; } kj_lab;
+static int kj_prefix(const char *s, const char *p) {
+    size_t i = 0;
+    for (; p[i]; ++i) if (s[i] != p[i]) return -1;
+    return (int)i;
+}
+static uint16_t kj_pron_moras(const char *buf, kj_lab *st) {
+    if (!buf) return 0;
+    if (!strcmp(buf, JPCOMMON_MORA_SHORT_PAUSE) || !strcmp(buf, JPCOMMON_MORA_QUESTION) || !strcmp(buf, JPCOMMON_MORA_EXCLAMATION)) {
+        st->pau = 1;
+        return 0;
+    }
+    int m = 0;
+    for (const char *q = buf; *q;) {
+        int k = kj_prefix(q, JPCOMMON_MORA_LONG_VOWEL);
+        if (k > 0) { if (st->ph && !st->pau) ++m; q += k; continue; }
+        k = kj_prefix(q, JPCOMMON_MORA_UNVOICE);
+        if (k > 0) { q += k; continue; }
+        int i = 0;
+        for (; jpcommon_mora_list[i] != NULL; i += 3) if ((k = kj_prefix(q, jpcommon_mora_list[i])) > 0) break;
+        if (jpcommon_mora_list[i] != NULL) { ++m; q += k; st->ph = 1; st->pau = 0; continue; }
+        break;                                         /* 表に無い字: このノードの残りを数えない */
+    }
+    return (uint16_t)(m > 65535 ? 65535 : m);
+}
+
+/* DLS-657: 語とラベルの拍の対応。Open JTalk は解析の後でノードを書き換える（njd_set_digit は 九月八日 の読みを替え、
+ * 位のノードを足し、読みの無いノードを消す）ので、解析の時の発音で数えると合計が ids と合わない。
+ * 語から作ったノードを覚えておき（kj_src）、ラベルに渡す直前のノードの並びを数えて区間（wm・ps・pn）にする。
+ * 途中で足されたノードは、どの語の物でもない高低なしの区間。置き場は Viterbi の領域（解析の後は空いている） */
+typedef struct { const NJDNode *node; uint32_t rd; uint16_t w, m; } kj_src;   /* rd = 数字を書き換える前の読みのハッシュ、m = その時の拍の数 */
+typedef struct {
+    uint16_t wm[KJ_MAX_TOK], ps[KJ_MAX_TOK];           /* 区間の拍の数、符号の位置（s_pitch_pool） */
+    uint8_t  pn[KJ_MAX_TOK];                           /* 符号の数（0 = 高低なし） */
+    int n_src;
+    kj_src src[KJ_MAX_TOK];
+} kj_pitch_map;
+
+static uint32_t kj_read_hash(NJDNode *p) {               /* FNV-1a */
+    uint32_t h = 2166136261u;
+    for (const char *q = NJDNode_get_read(p); q && *q; ++q) h = (h ^ (uint8_t)*q) * 16777619u;
+    return h;
+}
+
+/* 語を 1 つずつ NJD に入れ、その語から作られたノードを覚える（: で区切った語は 2 つ以上） */
+static void kj_pitch_load(kj_pitch_map *pm, NJD *njd, char **feat, int nf) {
+    kj_lab lab = {0, 0};
+    pm->n_src = 0;
+    for (int i = 0; i < nf; ++i) {
+        const NJDNode *last = njd->tail;
+        mecab2njd(njd, &feat[i], 1);
+        for (NJDNode *p = last ? last->next : njd->head; p && pm->n_src < KJ_MAX_TOK; p = p->next) {
+            kj_src *s = &pm->src[pm->n_src++];
+            s->node = p; s->rd = 0; s->w = (uint16_t)i; s->m = kj_pron_moras(NJDNode_get_pron(p), &lab);
+        }
+    }
+}
+
+/* njd_set_digit の直前に呼ぶ。1 拍のかな（フィラー）の並びは njd_set_pronunciation が先頭のノードにまとめて残りを消すので、消えた語を先頭のノードに付け替える。
+ * 読みも覚える: njd_set_digit は 134 の 1 のノードを 百 に書き換え、消したノードと同じ番地に位のノードを作りうるので、番地だけでは元の語と言えない。
+ * 同じ語の読み替え（イチ → イッ、ホン → ボン）は発音だけが変わり、読みは残る */
+static void kj_pitch_merged(kj_pitch_map *pm, const NJD *njd) {
+    NJDNode *p = njd->head;
+    for (int i = 0; i < pm->n_src; ++i) {
+        if (p && pm->src[i].node == p) { pm->src[i].rd = kj_read_hash(p); p = p->next; }
+        else if (i > 0) { pm->src[i].node = pm->src[i - 1].node; pm->src[i].rd = pm->src[i - 1].rd; }
+    }
+}
+
+/* ラベルに渡す直前に呼ぶ。区間の数を返す（区間が置き場を越えたら 0 = その文は高低なし）。
+ * *words = 高低を当てる語の数、*bad に拍の数が変わって当てない語の数を足す */
+static int kj_pitch_spans(kj_pitch_map *pm, const NJD *njd, const uint16_t *pw_ps, const uint8_t *pw_pn, int nf, int *words, int *bad) {
+    kj_lab lab = {0, 0};
+    int n = 0, si = 0, prev = -1, had = 0, ok = 0;
+    for (int i = 0; i < nf; ++i) had += pw_pn[i] > 0;
+    for (NJDNode *p = njd->head; p; p = p->next) {
+        const int m = kj_pron_moras(NJDNode_get_pron(p), &lab);
+        const uint32_t rd = kj_read_hash(p);
+        int a = si, b, sum = 0;
+        while (a < pm->n_src && !(pm->src[a].node == p && pm->src[a].rd == rd)) ++a;
+        for (b = a; b < pm->n_src && pm->src[b].node == p; ++b) sum += pm->src[b].m;
+        if (b > a) si = b;
+        const int split = b - a > 1 && sum == m;       /* まとめられた語。拍の数が変わっていなければ語ごとに分ける */
+        for (int k = 0; k < (split ? b - a : 1); ++k) {
+            const int w = (split || b - a == 1) ? pm->src[a + k].w : -1, c = split ? pm->src[a + k].m : m;
+            if (w >= 0 && w == prev) { pm->wm[n - 1] = (uint16_t)(pm->wm[n - 1] + c); continue; }
+            if (n >= KJ_MAX_TOK) { *words = 0; *bad += had; return 0; }
+            pm->wm[n] = (uint16_t)c;
+            pm->ps[n] = w >= 0 ? pw_ps[w] : 0;
+            pm->pn[n] = w >= 0 ? pw_pn[w] : 0;
+            ++n; prev = w;
+        }
+    }
+    for (int i = 0; i < n; ++i) {
+        if (!pm->pn[i]) continue;
+        if (pm->pn[i] == pm->wm[i]) ++ok; else pm->pn[i] = 0;
+    }
+    *words = ok; *bad += had - ok;
+    return n;
+}
+
+/* --- 桁区切りのカンマ ------------------------------------------------------------------
+ * 文字の種類（1 文字ぶん）。0 = その他、1 = 数字、2 = カンマ、3 = 小数点。*len に文字のバイト数を返す。
+ * 半角（0-9 , .）と全角（０-９ ， ．= EF BC 90..99 / 8C / 8E）だけを見る。 */
+static int kj_dc_class(const unsigned char *p, size_t *len) {
+    if (p[0] == 0) { *len = 0; return 0; }
+    if (p[0] >= '0' && p[0] <= '9') { *len = 1; return 1; }
+    if (p[0] == ',') { *len = 1; return 2; }
+    if (p[0] == '.') { *len = 1; return 3; }
+    if (p[0] == 0xEF && p[1] == 0xBC && p[2] >= 0x80 && p[2] <= 0xBF) {   /* 3 バイト目が継続バイトのときだけ（EF BC 00 で NUL の先を読まない） */
+        *len = 3;
+        if (p[2] >= 0x90 && p[2] <= 0x99) return 1;
+        if (p[2] == 0x8C) return 2;
+        if (p[2] == 0x8E) return 3;
+        return 0;
+    }
+    /* その他の文字は UTF-8 の先頭バイトで長さを決める（壊れた並び・途中で切れた並びは 1 B ずつ進む。
+     * && は左から順に見るので、NUL に当たればその先は読まない） */
+    if (p[0] >= 0xF0 && p[1] && p[2] && p[3]) *len = 4;
+    else if (p[0] >= 0xE0 && p[1] && p[2]) *len = 3;
+    else if (p[0] >= 0xC0 && p[1]) *len = 2;
+    else *len = 1;
+    return 0;
+}
+
+/* p から数字が n 個続くか（続けば *end に次の文字を返す） */
+static int kj_dc_digits(const unsigned char *p, int n, const unsigned char **end) {
+    size_t l;
+    for (int i = 0; i < n; i++) {
+        if (kj_dc_class(p, &l) != 1) return 0;
+        p += l;
+    }
+    *end = p;
+    return 1;
+}
+
+size_t nonki_kanji_strip_digit_commas(char *s) {
+    unsigned char *r = (unsigned char *)s, *w = (unsigned char *)s;
+    int c1 = 0, c2 = 0;                 /* 元の文で 1 つ前・2 つ前の文字の種類 */
+    size_t l;
+    while (*r) {
+        int c = kj_dc_class(r, &l);
+        /* 数の頭: 前が数字でなく、「数字 + カンマ」「数字 + 小数点」でもない */
+        if (c == 1 && c1 != 1 && !(c2 == 1 && (c1 == 2 || c1 == 3))) {
+            const unsigned char *q = r, *e;
+            int lead = 0;
+            while (kj_dc_class(q, &l) == 1) { q += l; ++lead; }
+            int groups = 0, ok = (lead <= 3);
+            if (ok) {
+                for (;;) {
+                    size_t cl;
+                    if (kj_dc_class(q, &cl) != 2 || !kj_dc_digits(q + cl, 3, &e)) break;
+                    if (kj_dc_class(e, &l) == 1) { ok = 0; break; }      /* カンマの後が 4 桁以上 */
+                    ++groups; q = e;
+                }
+                if (ok && groups > 0) {                                   /* 後ろが「カンマ + 数字」なら区切りではない */
+                    size_t cl;
+                    if (kj_dc_class(q, &cl) == 2 && kj_dc_class(q + cl, &l) == 1) ok = 0;
+                }
+            }
+            if (ok && groups > 0) {
+                /* 数字だけを写す（カンマを落とす）。w <= r なので前へ詰めるだけ */
+                while (r < q) {
+                    if (kj_dc_class(r, &l) == 1) { memmove(w, r, l); w += l; }
+                    r += l;
+                }
+                c2 = 1; c1 = 1;                 /* 最後に写したのは数字（その前も 3 桁の組の数字） */
+                continue;
+            }
+            /* 対象でない: 数字の並びをそのまま写す */
+            while (r < q) {
+                kj_dc_class(r, &l);
+                memmove(w, r, l); w += l; r += l;
+                c2 = c1; c1 = 1;
+            }
+            continue;
+        }
+        memmove(w, r, l); w += l; r += l;
+        c2 = c1; c1 = c;
+    }
+    *w = '\0';
+    return (size_t)(w - (unsigned char *)s);
+}
+
+/* --- 記号の読み ------------------------------------------------------------------------
+ * 規則の全文は src/nonkitts/symbol_reading.py（同じ分け方の写し。変えるときは両方）。 */
+enum { KS_END, KS_DIGIT, KS_DOT, KS_MINUS, KS_SLASH, KS_STAR, KS_PLUS, KS_EQ, KS_HASH, KS_LP, KS_RP,
+       KS_SPACE, KS_CMP, KS_LATIN, KS_KATA, KS_WORD, KS_DEG, KS_STOP, KS_OTHER };
+
+/* p の 1 文字の種類。*len に文字のバイト数（終わりは 0）。長さの決め方は kj_dc_class と同じで、壊れた並びは 1 B ずつ進む */
+static int ks_kind(const unsigned char *p, size_t *len) {
+    (void)kj_dc_class(p, len);
+    uint32_t c;
+    switch (*len) {
+    case 0: return KS_END;
+    case 1: c = p[0]; break;
+    case 2: c = ((uint32_t)(p[0] & 0x1F) << 6) | (p[1] & 0x3F); break;
+    case 3: c = ((uint32_t)(p[0] & 0x0F) << 12) | ((uint32_t)(p[1] & 0x3F) << 6) | (p[2] & 0x3F); break;
+    default: return KS_OTHER;
+    }
+    if (c >= 0xFF01 && c <= 0xFF5E) c -= 0xFEE0;      /* 全角の英数字・記号 → 半角 */
+    if (c >= '0' && c <= '9') return KS_DIGIT;
+    if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) return KS_LATIN;
+    switch (c) {
+    case '.': return KS_DOT;
+    case '-': case 0x2212: return KS_MINUS;
+    case '/': return KS_SLASH;
+    case '*': return KS_STAR;
+    case '+': case 0xD7: case 0xF7: return KS_PLUS;   /* + × ÷（辞書に読みがあるので字は替えない） */
+    case '=': return KS_EQ;
+    case '#': return KS_HASH;
+    case '(': return KS_LP;
+    case ')': return KS_RP;
+    case ' ': case 0x3000: return KS_SPACE;
+    case '<': case '>': case '!': return KS_CMP;
+    case '%': case 0x3005: case 0x3064: case 0x304B: return KS_WORD;   /* % 々 つ か */
+    case 0x2103: case 0xB0: case 0x5EA6: return KS_DEG;               /* ℃ ° 度 */
+    case '?': case ',': case 0x3001: case 0x3002: case 0x306F: return KS_STOP;   /* ? , 、 。 は（式の後に来る字） */
+    default: break;
+    }
+    if ((c >= 0x30A1 && c <= 0x30FA) || c == 0x30FC || (c >= 0xFF66 && c <= 0xFF9F)) return KS_KATA;
+    if (c >= 0x3400 && c <= 0x9FFF) return KS_WORD;
+    return KS_OTHER;
+}
+
+/* p の 1 つ前の文字の種類。*q にその頭（文の頭なら KS_END で *q = p） */
+static int ks_prev(const unsigned char *s, const unsigned char *p, const unsigned char **q) {
+    size_t l;
+    *q = p;
+    if (p == s) return KS_END;
+    const unsigned char *b = p - 1;
+    for (int i = 0; i < 3 && b > s && (*b & 0xC0) == 0x80; i++) b--;
+    int k = ks_kind(b, &l);
+    if (b + l != p) { b = p - 1; k = KS_OTHER; }      /* 壊れた並び */
+    *q = b;
+    return k;
+}
+
+static const unsigned char *ks_spaces(const unsigned char *p) {
+    size_t l;
+    while (ks_kind(p, &l) == KS_SPACE) p += l;
+    return p;
+}
+
+/* 数（数字、小数点 + 数字）の終わり */
+static const unsigned char *ks_number(const unsigned char *p) {
+    size_t l, l2;
+    for (;;) {
+        int k = ks_kind(p, &l);
+        if (k == KS_DIGIT || (k == KS_DOT && ks_kind(p + l, &l2) == KS_DIGIT)) p += l;
+        else return p;
+    }
+}
+
+/* 先頭が 0 の 2 桁以上の数か（電話番号・郵便番号の部分） */
+static int ks_zero_led(const unsigned char *p) {
+    size_t l, l2;
+    if (ks_kind(p, &l) != KS_DIGIT || (p[l - 1] & 0x0F) != 0) return 0;   /* '0' = 30、０ = EF BC 90 */
+    return ks_kind(p + l, &l2) == KS_DIGIT;
+}
+
+/* p から始まる「数と演算子だけの並び」が式か。*run_end に並びの終わり */
+static int ks_expression(const unsigned char *s, const unsigned char *p, const unsigned char **run_end) {
+    const unsigned char *q = p, *end = p, *b;
+    size_t l, l2;
+    int operand = 0, pending = 0, strong = 0, depth = 0;
+    int bad = ks_prev(s, p, &b) == KS_LATIN;
+    for (;;) {
+        q = ks_spaces(q);
+        int k = ks_kind(q, &l);
+        if (k == KS_DIGIT) {
+            if (operand) break;
+            if (ks_zero_led(q)) bad = 1;
+            q = end = ks_number(q);
+            if (pending) strong = 1;
+            pending = 0; operand = 1;
+        } else if (k == KS_LP) {
+            if (operand) break;                       /* 12/18（5-3=2）: 数の直後の括弧は別の並び */
+            operand = 0; ++depth; q += l;
+        } else if (k == KS_RP) {
+            if (!operand || depth == 0) break;
+            --depth; q += l; end = q;
+        } else if (k == KS_MINUS && !operand) {
+            if (ks_kind(q + l, &l2) != KS_DIGIT) break;
+            q += l;
+        } else if ((k == KS_MINUS || k == KS_SLASH || k == KS_STAR || k == KS_PLUS) && operand) {
+            operand = 0; pending = (k == KS_STAR || k == KS_PLUS); q += l;
+        } else if (k == KS_EQ && operand) {
+            int n = ks_kind(q + l, &l2);
+            if (n == KS_EQ || n == KS_CMP) break;
+            q += l;
+            n = ks_kind(ks_spaces(q), &l2);
+            if (n == KS_DIGIT || n == KS_LP || n == KS_MINUS) { operand = 0; pending = 1; continue; }
+            if (n == KS_END || n == KS_STOP) { strong = 1; end = q; }
+            break;
+        } else break;
+    }
+    if (end == p) { (void)ks_kind(p, &l); end = p + l; }
+    *run_end = end;
+    return strong && !bad;
+}
+
+/* p の - の前が、負の数の頭になれる文脈か。degree = 後ろの数が温度（12/18 -5℃ は空白の後なら負の数） */
+static int ks_before_ok(const unsigned char *s, const unsigned char *p, int degree) {
+    const unsigned char *q = p, *b;
+    int k, spaced = 0;
+    while ((k = ks_prev(s, q, &b)) == KS_SPACE) { q = b; spaced = 1; }
+    if (k == KS_DIGIT || k == KS_RP) return degree && spaced;
+    if (!spaced && (k == KS_LATIN || k == KS_DOT || k == KS_MINUS || k == KS_SLASH)) return 0;
+    if (k == KS_KATA) {                               /* 3キロ-5キロ、3メートル-5メートル */
+        const unsigned char *c = q;
+        int j;
+        while ((j = ks_prev(s, c, &b)) == KS_KATA) c = b;
+        if (j == KS_DIGIT) return 0;
+    }
+    for (int i = 0; i < (degree ? 2 : 3); i++) {      /* 10時-12時、1時間半-2時間半、10% -20%。18日気温-5度 は負の数（q は空白を除いた前の文字の終わり） */
+        k = ks_prev(s, q, &b);
+        if (k != KS_WORD && k != KS_DEG && k != KS_KATA && k != KS_LATIN) break;
+        q = b;
+        if (ks_prev(s, q, &b) == KS_DIGIT) return 0;
+    }
+    return 1;
+}
+
+/* 式の外の p の -（長さ l）を マイナス と読むか */
+static int ks_negative(const unsigned char *s, const unsigned char *p, size_t l) {
+    size_t a, b;
+    if (ks_kind(p + l, &a) != KS_DIGIT || ks_zero_led(p + l)) return 0;
+    const unsigned char *e = ks_number(p + l);
+    int k = ks_kind(e, &a);
+    if ((k == KS_MINUS || k == KS_SLASH) && ks_kind(e + a, &b) == KS_DIGIT) return 0;
+    return ks_before_ok(s, p, k == KS_DEG);
+}
+
+size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src) {
+    const unsigned char *s = (const unsigned char *)src, *p = s, *run = s, *run_end = s, *b;
+    size_t l, l2, n = 0;
+    int k, in_expr = 0, last = KS_END;                /* last = 空白を除いた 1 つ前の文字の種類 */
+    if (cap == 0) return (size_t)-1;
+    while ((k = ks_kind(p, &l)) != KS_END) {
+        if (p >= run_end) {
+            in_expr = 0;
+            if (k == KS_DIGIT || k == KS_LP || k == KS_MINUS) { run = p; in_expr = ks_expression(s, p, &run_end); }
+        }
+        const char *w = NULL;
+        if (k == KS_MINUS) {
+            if (in_expr && (last == KS_DIGIT || last == KS_RP)) w = "引く";
+            else if (in_expr ? (p > run || ks_before_ok(s, p, 0)) : ks_negative(s, p, l)) w = "マイナス";
+        } else if (k == KS_SLASH && in_expr) {
+            w = "÷";
+        } else if (k == KS_STAR && in_expr) {
+            w = "×";
+        } else if (k == KS_EQ) {
+            int a = ks_prev(s, p, &b), c = ks_kind(p + l, &l2);
+            if (a != KS_EQ && a != KS_CMP && c != KS_EQ && c != KS_CMP
+                && !(a == KS_KATA && c == KS_KATA)) w = "イコール";   /* ジャン＝リュック は人名の区切り */
+        } else if (k == KS_HASH) {
+            if (ks_prev(s, p, &b) != KS_HASH && ks_kind(p + l, &l2) != KS_HASH) w = "シャープ";
+        }
+        size_t wl = w ? strlen(w) : l;
+        if (wl >= cap - n) return (size_t)-1;         /* NUL の分を残す */
+        memcpy(dst + n, w ? (const void *)w : (const void *)p, wl);
+        n += wl; p += l;
+        if (k != KS_SPACE) last = k;
+    }
+    dst[n] = '\0';
+    return n;
+}
+
+nonki_kanji_status nonki_kanji_to_ids_pfp(const jdict_t *d, const jdict_t *user,
+                                        const char *text, size_t nbytes,
+                                        void *arena, size_t arena_n,
+                                        int32_t *ids, int32_t ids_cap,
+                                        int32_t *n_ids, int *n_tokens,
+                                        unsigned opts,
+                                        const nonki_pf_vocab *pv, uint8_t *pf, int *pf_ok,
+                                        uint8_t *pitch, int *pitch_ok) {
+    nonki_pf_word pw[KJ_FEAT_TOK];             /* DLS-474: 語ごとの文の情報（pf か pitch を渡したときだけ使う。352 B） */
+    uint16_t pw_ps[KJ_FEAT_TOK];               /* DLS-642: 語の高低の符号の位置（s_pitch_pool）と拍の数（0 = 高低なし） */
+    uint8_t pw_pn[KJ_FEAT_TOK];
+    kj_pitch_map *pm = NULL;                   /* DLS-657: 高低を持つ語のある文だけ（Viterbi の領域に置く） */
+    int pitch_words = 0, pitch_bad = 0, n_span = 0;
+    size_t pitch_used = 0;
     if (pf_ok) *pf_ok = 0;
+    if (pitch_ok) *pitch_ok = 0;
     if (n_tokens) *n_tokens = 0;
     if (nbytes >= KJ_KEY_MAX) return NONKI_KANJI_ERR_TOO_LONG;
     size_t vit_n = 0;
@@ -280,8 +684,8 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
      *    （かな経路は bit 一致が必須で、端末は正規化しない = 入力仕様）。
      * ⚠️ **置き場所は Viterbi の領域の先頭**（追加の RAM は 0 B）。符号化した鍵 `s_key` を
      *    作り終えるまでしか使わず、`jdict_analyze_ex` が vit を使い始める前に用が済む。
-     *    入力の写し（nbytes+1）と出力（最大 3*nbytes+1。ASCII 1 文字 = 全角 3 B）で
-     *    4*nbytes+2 <= 4,094 B。vit_n >= 16 KiB は上で確かめてある。
+     *    入力の写し（nbytes+1）・記号を替えた文（m+1）・出力（最大 3m+1。ASCII 1 文字 = 全角 3 B）を並べる。
+     *    vit_n >= 16 KiB は上で確かめてある。大きさの分け方は下の sym_cap。
      *    写しを取るのは、呼び出し側の text が NUL 終端とは限らないため（nbytes で渡される）。
      * ⚠️ **label_ids_convert には元の text を渡す**（疑問 EOS と文末記号は半角 `? ! .` を見る）。
      * ⚠️ text2mecab は制御文字（空白を除く）を捨て、未知の多バイト文字を stderr に警告して捨てる。 */
@@ -290,11 +694,23 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
 #ifndef NONKI_KANJI_NO_TEXT2MECAB   /* ⚠️ **陽性対照専用**（text2mecab を外したビルド。DLS-347） */
     {
         char *in_copy = (char *)vit;
-        char *t2m_out = in_copy + nbytes + 1;
-        size_t t2m_cap = 3u * nbytes + 1u;
+        char *sym = in_copy + nbytes + 1;
         memcpy(in_copy, text, nbytes);
         in_copy[nbytes] = '\0';
-        if (text2mecab(t2m_out, t2m_cap, in_copy) != TEXT2MECAB_RESULT_SUCCESS)
+        /* 桁区切りのカンマを落とす（3,000円 → 3000円。Open JTalk はカンマで数を切り「サン，ゼロゼロゼロ」と読む）。
+         * ⚠️ 写しの上で詰めるだけなので長さは nbytes 以下（上の大きさの見積もりはそのまま）。
+         *    語・拍の高低の位置（kj_src、kj_pitch_spans）は全部この後の鍵から数えるので、落とした後の文字列で揃う。
+         *    label_ids_convert に渡す元の text は文末の記号しか見ない（カンマは文末に来ない）。 */
+        nonki_kanji_strip_digit_commas(in_copy);
+        /* 記号を語に替える（-12.3% → マイナス12.3%、5-3=2 → 5引く3イコール2）。長くなるので別の場所へ書く。
+         * ⚠️ 残りの領域を 替えた文 m+1 と text2mecab の出力 3m+1 で分ける（m < sym_cap = 残り/4 なので必ず収まる。
+         *    vit_n >= 16 KiB のとき sym_cap は 3,840 B 以上）。入りきらない文は黙って切らずに「長すぎ」で返す。 */
+        size_t sym_cap = (vit_n - nbytes - 1u) / 4u;
+        size_t sym_n = nonki_kanji_read_symbols(sym, sym_cap, in_copy);
+        if (sym_n == (size_t)-1) return NONKI_KANJI_ERR_TOO_LONG;
+        char *t2m_out = sym + sym_n + 1u;
+        size_t t2m_cap = 3u * sym_n + 1u;
+        if (text2mecab(t2m_out, t2m_cap, sym) != TEXT2MECAB_RESULT_SUCCESS)
             return NONKI_KANJI_ERR_KEY;   /* 黙って切らない。出力は空にされるので使わない */
         key_src = (const uint8_t *)t2m_out;
         key_src_n = strlen(t2m_out);
@@ -348,6 +764,17 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
         }
         if (r < 0) return NONKI_KANJI_ERR_FEATURE;
         if (pf) nonki_pf_parse(pv, s_feat[nf], &pw[nf]);   /* 素性文字列は arena の上にあり合成が上書きするので、ここで読んでおく */
+        pw_pn[nf] = 0; pw_ps[nf] = 0;
+        if (pitch && user && (s_tok[i].entry & JDICT_USER_FLAG) && !(s_tok[i].entry & JDICT_UNKNOWN_FLAG)) {
+            const int room = (int)(sizeof s_pitch_pool - pitch_used);
+            const int m = jdict_user_pitch(user, s_tok[i].entry & ~JDICT_USER_FLAG, s_pitch_pool + pitch_used, room);
+            if (m > 0 && m <= 255) {
+                pw_ps[nf] = (uint16_t)pitch_used; pw_pn[nf] = (uint8_t)m;
+                pitch_used += (size_t)m; ++pitch_words;
+            } else if (m != 0) {
+                ++pitch_bad;                     /* 置き場が足りない（-1） */
+            }
+        }
         nf++;
     }
     if (nf <= 0) return NONKI_KANJI_ERR_FEATURE;
@@ -355,9 +782,15 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
     NJD njd; JPCommon jp;
     NJD_initialize(&njd);
     JPCommon_initialize(&jp);
-    mecab2njd(&njd, s_feat, nf);
+    if (pitch_words > 0) {
+        pm = (kj_pitch_map *)vit;              /* vit_n >= 16 KiB は上で確かめてある */
+        kj_pitch_load(pm, &njd, s_feat, nf);
+    } else {
+        mecab2njd(&njd, s_feat, nf);
+    }
     njd_set_pronunciation(&njd);
     njd_rules_before_chaining(&njd);
+    if (pm) kj_pitch_merged(pm, &njd);
     njd_set_digit(&njd);
     njd_set_accent_phrase(&njd);
     /* DLS-421: 英字の語どうしの継ぎ目はアクセント句を切る（空白を落とした所で 1 句につながらないように） */
@@ -394,6 +827,7 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
     if (opts & NONKI_KANJI_OPT_KATA_R4) kj_kata_r4(&njd);   /* opts == 0 は何もしない */
 #endif
 
+    if (pm) n_span = kj_pitch_spans(pm, &njd, pw_ps, pw_pn, nf, &pitch_words, &pitch_bad);
     njd2jpcommon(&jp, &njd);
     JPCommon_make_label(&jp);
     int nl = JPCommon_get_label_size(&jp);
@@ -408,6 +842,15 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
 
     JPCommon_clear(&jp);
     NJD_clear(&njd);
+    if (pitch && ks == LABEL_IDS_OK) {          /* DLS-642: 語の拍の数で突き合わせて拍の高低の符号を広げる（置き場は Viterbi の領域の pm の後ろ。下の pf が先頭から使うので、先に済ませる） */
+        int r = 1;
+        if (pitch_words > 0) r = nonki_pitch_expand(pm->wm, n_span, pm->ps, pm->pn, s_pitch_pool, ids, (int)*n_ids,
+                                                     (char *)vit + NONKI_KANJI_A16(sizeof *pm), vit_n - NONKI_KANJI_A16(sizeof *pm), pitch);
+        else memset(pitch, 0, (size_t)*n_ids);
+        if (r <= 0) memset(pitch, 0, (size_t)*n_ids);
+        /* 当てた語の数。1 語も当てられず、高低を持つ語があった（合わなかった・置き場が足りない）ときは -1 */
+        if (pitch_ok) *pitch_ok = (r > 0 && pitch_words > 0) ? pitch_words : (pitch_words + pitch_bad > 0 ? -1 : 0);
+    }
     if (pf && ks == LABEL_IDS_OK) {
         /* モーラ表の置き場は Viterbi の領域を借りる（解析は済んでいて、この後は誰も読まない。4 B/モーラ、16 KiB 以上ある） */
         const int r = nonki_pf_expand(pw, nf, ids, (int)*n_ids, vit, vit_n, pf);

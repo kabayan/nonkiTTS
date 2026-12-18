@@ -34,12 +34,23 @@ if(DEFINED NONKI_F0_V1_K OR DEFINED NONKI_F0_V1_CENTER_HZ)
     list(APPEND NONKI_REQ_K nvs_flash)
 endif()
 
+# 声を model 区画から読む（アプリは全部の声で共通）。渡さなければ重みは .rodata に埋め込む
+if(NONKI_MODEL_PARTITION)
+    set(NONKI_MODEL_SRC "${NONKI_MAIN}/nonki_model_part.c")
+else()
+    set(NONKI_MODEL_SRC "${NONKI_MAIN}/nonki_model_rodata.c")
+endif()
+# 英語の声（重みの語彙 85）
+if(NONKI_ENGLISH)
+    list(APPEND NONKI_MAIN_K "${NONKI_MAIN}/nonki_en.c" "${NONKI_MAIN}/../../csrc/en_front.c")
+endif()
+
 idf_component_register(
     SRCS "${NONKI_MAIN}/main.c"
          "${NONKI_MAIN}/nonki_ble.c"
          "${NONKI_MAIN}/nonki_console.c"
          "${NONKI_MAIN}/nonki_pcm.c"
-         "${NONKI_MAIN}/nonki_model_rodata.c"
+         "${NONKI_MODEL_SRC}"
          "nonki_audio_m5.cpp"
          "nonki_ui_m5.cpp"
          ${NONKI_MAIN_K}
@@ -80,9 +91,15 @@ if(NONKI_KANJI)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE NONKI_KANJI=1 CHARSET_UTF_8)
 endif()
 
+if(NONKI_ENGLISH)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE NONKI_ENGLISH=1 EN_FRONT_WORK_EXTERN=1)
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/nonki_model_rodata.cmake")
-nonki_model_rodata_header(${COMPONENT_LIB} "${NONKI_MODEL_BLOB}"
-                         "${CMAKE_CURRENT_LIST_DIR}/../../../../scripts/blob_to_header.py")
+if(NOT NONKI_MODEL_PARTITION)
+    nonki_model_rodata_header(${COMPONENT_LIB} "${NONKI_MODEL_BLOB}"
+                             "${CMAKE_CURRENT_LIST_DIR}/../../../../scripts/blob_to_header.py")
+endif()
 
 # --- 2 話者版（DLS-246）: 2 本目の blob を別シンボルで .rodata に入れる -------------
 #   -DNONKI_MODEL_BLOB2=<絶対パス> を渡したときだけ有効。**既定のビルドは変わらない。**
@@ -287,12 +304,14 @@ endif()
 # 有声区間の雑音比（励起つきの G を学習したときの spec.gExcite.noise）は声ごとに `-DNONKI_EXC_VNOISE_V1=0.3f [-DNONKI_EXC_VNOISE_V2=0.2f]`
 # （C の float リテラルで渡す。渡さない声は C コアの既定 0.03f。main.c の vnoise_apply が発話ごとに nonki_stream_set_vnoise する）。
 # 声の高さ（`###<話速><高さ>`。DLS-393）の声ごとの値: `-DNONKI_VOICE_F0SD_V1=0.3543f`（モーラ F0 予測の sd）と `-DNONKI_VOICE_GAIN_V1=1.12f`（出力の倍率）。V2 = 2 本目。渡さなければ高さは変えられず倍率 1.0（= 今の音）。
+# 疑問文の文末の上がり（DLS-533〜537）: 倍音励起つきの G では既定で有効（+4 半音、文末 +7 dB）。声ごとに `-DNONKI_VOICE_QRISE_V1=…f`、止めるなら 0.0f。
 # ⚠️ 4 つ（K / CENTER_HZ / LO_HZ / HI_HZ）は全部いっしょに渡すこと（main.c が #error で止める）。渡さなければ既定のビルドは変わらない。
 # ⚠️ NVS は flash に書く。sdkconfig.defaults は「実行時に flash へ書かない」前提の設定なので、実機で確かめるまで安全と書かない。
 foreach(_nonki_f0_var NONKI_F0_V1_K NONKI_F0_V1_CENTER_HZ NONKI_F0_V1_LO_HZ NONKI_F0_V1_HI_HZ
                      NONKI_F0_V2_K NONKI_F0_V2_CENTER_HZ NONKI_F0_V2_LO_HZ NONKI_F0_V2_HI_HZ NONKI_F0_TAU_MS
                      NONKI_EXC_VNOISE_V1 NONKI_EXC_VNOISE_V2
-                     NONKI_VOICE_F0SD_V1 NONKI_VOICE_F0SD_V2 NONKI_VOICE_GAIN_V1 NONKI_VOICE_GAIN_V2)
+                     NONKI_VOICE_F0SD_V1 NONKI_VOICE_F0SD_V2 NONKI_VOICE_GAIN_V1 NONKI_VOICE_GAIN_V2
+                     NONKI_VOICE_QRISE_V1 NONKI_VOICE_QRISE_V2 NONKI_VOICE_QBOOST_V1 NONKI_VOICE_QBOOST_V2)
     if(DEFINED ${_nonki_f0_var})
         target_compile_definitions(${COMPONENT_LIB} PRIVATE ${_nonki_f0_var}=${${_nonki_f0_var}})
     endif()

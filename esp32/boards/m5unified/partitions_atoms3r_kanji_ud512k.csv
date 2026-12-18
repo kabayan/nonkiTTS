@@ -1,7 +1,9 @@
-# AtomS3R, 8 MB. Includes Bluetooth speech / volume controls.
+# AtomS3R, 8 MB. One shared app; the voice lives in the model partition.
+# dict holds the Japanese dictionary or the English dictionary + G2P image, depending on the voice.
 # Name, Type, SubType, Offset, Size, Flags
 nvs, data, nvs, 0x9000, 0x6000,
 phy_init, data, phy, 0xf000, 0x1000,
-factory, app, factory, 0x10000, 0x300000,
+factory, app, factory, 0x10000, 0x1c0000,
+model, data, 0x40, 0x1d0000, 0x140000,
 dict, data, 0x41, 0x310000, 0x2e0000,
 userdict, data, 0x42, 0x5f0000, 0x80000,

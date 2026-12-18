@@ -49,6 +49,9 @@
 #include "nonki_audio.h"
 #include "nonki_ble.h"
 #include "nonki_console.h"
+#if NONKI_ENGLISH
+#include "nonki_en.h"
+#endif
 #include "nonki_model.h"
 #include "nonki_pcm.h"
 #include "nonki_ui.h"
@@ -132,6 +135,10 @@ static const char *TAG = "nonkitts";
 /* ⚠️ **辞書は flash に mmap したまま使う。** RAM には読まない（12 MB ある）。 */
 static jdict_t g_dict;
 static bool g_dict_ok;
+#if NONKI_ENGLISH
+static bool g_lang_en;   /* 重みの語彙が英語（NONKI_VOCAB_EN）。dict 区画は英語の辞書 + G2P */
+static bool g_en_ok;
+#endif
 /* DLS-308: ユーザー辞書（任意）。⚠️ **g_dict_ok とは別のフラグ**。開けなくても本辞書と漢字経路は生きる
  * （巡回モードの停止条件にも入れない）。false のとき nonki_kanji_to_ids_ex には NULL を渡す
  * = ユーザー辞書なしの旧経路と同じ。 */
@@ -367,6 +374,10 @@ static int32_t g_ids[NONKI_G2P_IDS_CAP];
  * 置き場は tts_task の先頭でヒープから取る（.bss を増やさない）。取れなければ NULL のまま = 列なしで喋る。 */
 static uint8_t *g_pf;
 static int32_t g_pf_n;
+/* DLS-642: ユーザー辞書の行の 5 列目（拍の高低）を記号ごとの符号にした列（g_ids と同じ並び、1 記号 1 B）。漢字経路が書き、
+ * g_pitch_n に ids の数を残す（0 = 列なし。かな経路・高低を持つ語の無い文）。置き場は g_pf と同じくヒープから取る */
+static uint8_t *g_pitch;
+static int32_t g_pitch_n;
 
 /* C99 には _Static_assert が無いので配列サイズで潰す（IDF は gnu17 だが csrc に合わせる） */
 typedef char nonki_g2p_cap_check[(NONKI_G2P_IDS_CAP >= NONKI_DEMO_N_IDS) ? 1 : -1];
@@ -680,6 +691,48 @@ static void vnoise_apply(nonki_stream *st, const nonki_weights *w) {
 }
 #endif
 
+/* --- 疑問文の文末の上がり（C コアの nonki_stream_set_qrise。DLS-533〜537）------------------------------------
+ * 文末に「？」系の記号がある文だけ、最後のモーラを文の中央値 + NONKI_VOICE_QRISE_V1 半音まで上げ（有声に固定、語尾で戻す）、
+ * 文末を NONKI_VOICE_QBOOST_V1 dB 持ち上げる。値は利用者が試聴で採った +4 半音・+7 dB で、**倍音励起つきの G のビルドでは既定で有効**
+ * （DLS-537。「？」の無い文の音は変わらない。文の途中の「？」は上げない）。
+ * 声ごとに変えるなら `-DNONKI_VOICE_QRISE_V1=…f` / `_V2`、止めるなら `-DNONKI_VOICE_QRISE_V1=0.0f`。
+ * 発話ごとに nonki_stream_init の直後・最初の pull の前に設定する（コアは init で無効に戻す）。 */
+#define NONKI_QRISE_BUILD NONKI_G_EXCITE
+#if NONKI_QRISE_BUILD
+#ifndef NONKI_VOICE_QRISE_V1
+#define NONKI_VOICE_QRISE_V1 4.0f           /* 0 = 上げない */
+#endif
+#ifndef NONKI_VOICE_QRISE_V2
+#define NONKI_VOICE_QRISE_V2 4.0f
+#endif
+/* 文末の持ち上げ（dB、DLS-536）。生徒は文末を教師より弱めるので、上がりを掛ける声では既定で 7 dB 持ち上げる
+ * （利用者が試聴 4 で選んだ値。声ごとに変えるなら -DNONKI_VOICE_QBOOST_V1=…f / _V2） */
+#ifndef NONKI_VOICE_QBOOST_V1
+#define NONKI_VOICE_QBOOST_V1 7.0f
+#endif
+#ifndef NONKI_VOICE_QBOOST_V2
+#define NONKI_VOICE_QBOOST_V2 7.0f
+#endif
+#if NONKI_ATOMS3R_TWO_VOICES
+static const nonki_weights *g_qr_w2;               /* 2 本目の重み（tts_task が設定）。それ以外は声 1 */
+#endif
+/* nonki_stream_init が OK を返した直後に呼ぶ */
+static void qrise_apply(nonki_stream *st, const nonki_weights *w) {
+    int slot = 0;
+    float semi = (float)NONKI_VOICE_QRISE_V1, boost = (float)NONKI_VOICE_QBOOST_V1;
+#if NONKI_ATOMS3R_TWO_VOICES
+    if (w == g_qr_w2) { slot = 1; semi = (float)NONKI_VOICE_QRISE_V2; boost = (float)NONKI_VOICE_QBOOST_V2; }
+#else
+    (void)w;
+#endif
+    if (semi == 0.0f) return;
+    const nonki_qrise q = {semi, 1, 1.0f, boost};
+    const nonki_status r = nonki_stream_set_qrise(st, &q);
+    if (r != NONKI_OK)
+        ESP_LOGE(TAG, "疑問文の上がり 声%d の設定に失敗: %s（上げずに続ける）", slot + 1, nonki_strerror(r));
+}
+#endif
+
 #if NONKI_ATOMS3R_NONKI_CYCLE
 #define NONKI_MESSAGE_COUNT 3u
 #ifdef NONKI_MESSAGES_CUSTOM
@@ -693,6 +746,13 @@ static const char *const g_nonki_messages[NONKI_MESSAGE_COUNT] = {
     "この音声はアトムエススリーアールだけで生成しています。すまほとかにはつながっていませんよ。",
 };
 #endif
+#if NONKI_ENGLISH
+static const char *const g_nonki_messages_en[NONKI_MESSAGE_COUNT] = {
+    "Hello! This voice is made entirely inside this little device.",
+    "The weather is lovely today, so let's go for a walk.",
+    "Would you like a cup of tea?",
+};
+#endif
 /* 押下 index0（0 始まり）で鳴る文。画面に「次に押すと鳴る文」を出すために使う。
  * 2 話者版は nonki_two_voice_slot の message を引く（話者は文に影響しない）。 */
 static const char *nonki_text_at(unsigned int index0) {
@@ -701,6 +761,9 @@ static const char *nonki_text_at(unsigned int index0) {
     nonki_two_voice_slot((uint8_t)index0, &voice, &message);
     return g_nonki_messages[message];
 #else
+#if NONKI_ENGLISH
+    if (g_lang_en) return g_nonki_messages_en[index0 % NONKI_MESSAGE_COUNT];
+#endif
     return g_nonki_messages[index0 % NONKI_MESSAGE_COUNT];
 #endif
 }
@@ -871,6 +934,9 @@ static bool synth_once(const nonki_weights *w, const int32_t *ids, int32_t n_ids
      * g_ids と一緒に作った列だけを渡す（かな経路・デモ文は g_pf_n = 0 で、全部 0 = 情報なしで走る） */
     if (g_pf && ids == g_ids && g_pf_n == n_ids && nonki_mora_f0_gru(w)) nonki_mora_f0_set_feats(g_pf, (int)n_ids);
     else nonki_mora_f0_set_feats(NULL, 0);
+    /* DLS-642: 拍の高低の符号も g_ids と一緒に作った列だけを渡す（予測器の形によらない） */
+    if (g_pitch && ids == g_ids && g_pitch_n == n_ids) nonki_mora_f0_set_pitch(g_pitch, (int)n_ids);
+    else nonki_mora_f0_set_pitch(NULL, 0);
 #if NONKI_PROFILE
     nonki_prof_reset();
 #endif
@@ -903,6 +969,9 @@ static bool synth_once(const nonki_weights *w, const int32_t *ids, int32_t n_ids
 #endif
 #if NONKI_VNOISE_BUILD
     vnoise_apply(&st, w);              /* 同じく最初の pull の前 */
+#endif
+#if NONKI_QRISE_BUILD
+    qrise_apply(&st, w);               /* 同じく最初の pull の前 */
 #endif
 
     /* ⚠️ 上に書いた二重防御。init が OK でも黙って確保に失敗していることがある。
@@ -1158,14 +1227,16 @@ static bool speak_kanji(const nonki_weights *w, const char *text, size_t nbytes,
     /* DLS-474: 採る形の予測器の重みなら、辞書の素性から文の情報の列も作る（語彙は重みの blob から引く） */
     nonki_pf_vocab pf_vocab;
     const int use_pf = g_pf != NULL && nonki_mora_f0_gru(w);
-    int pf_ok = 0;
+    int pf_ok = 0, pitch_ok = 0;
     if (use_pf) (void)nonki_mora_f0_vocab(w, &pf_vocab);
-    g_pf_n = 0;
-    nonki_kanji_status ks = nonki_kanji_to_ids_pf(&g_dict, g_udict_ok ? &g_udict : NULL, text, nbytes,
+    g_pf_n = 0; g_pitch_n = 0;
+    const int use_pitch = g_pitch != NULL && g_udict_ok;   /* DLS-642: 高低はユーザー辞書の行にしか無い */
+    nonki_kanji_status ks = nonki_kanji_to_ids_pfp(&g_dict, g_udict_ok ? &g_udict : NULL, text, nbytes,
                                            g_arena, NONKI_ARENA_BYTES,
                                            g_ids, NONKI_G2P_IDS_CAP,
                                            &n_ids, &n_tok, kj_opts,
-                                           use_pf ? &pf_vocab : NULL, use_pf ? g_pf : NULL, &pf_ok);
+                                           use_pf ? &pf_vocab : NULL, use_pf ? g_pf : NULL, &pf_ok,
+                                           use_pitch ? g_pitch : NULL, &pitch_ok);
     const double kg2p_ms = (double)(esp_timer_get_time() - t_kg2p) / 1000.0;
     if (ks != NONKI_KANJI_OK) {
         ESP_LOGE(TAG, "漢字 G2P 失敗: %s", nonki_kanji_strerror(ks));
@@ -1178,6 +1249,14 @@ static bool speak_kanji(const nonki_weights *w, const char *text, size_t nbytes,
         uint32_t h = 2166136261u;                 /* 列の FNV-1a（ホストの bake_ids_tool --pf の列と突き合わせる） */
         for (int32_t i = 0; i < n_ids * NONKI_PF_NCOL; ++i) { h ^= g_pf[i]; h *= 16777619u; }
         ESP_LOGI(TAG, "文の情報の列: %s / FNV-1a 0x%08x", pf_ok ? "付いた" : "モーラの数が合わず全部 0", (unsigned)h);
+    }
+    if (use_pitch && pitch_ok > 0) {
+        g_pitch_n = n_ids;
+        uint32_t h = 2166136261u;                 /* 列の FNV-1a（ホストの bake_ids_tool --pitch の列と突き合わせる） */
+        for (int32_t i = 0; i < n_ids; ++i) { h ^= g_pitch[i]; h *= 16777619u; }
+        ESP_LOGI(TAG, "拍の高低: %d 語に当てる / FNV-1a 0x%08x", pitch_ok, (unsigned)h);
+    } else if (use_pitch && pitch_ok < 0) {
+        ESP_LOGW(TAG, "拍の高低: 高低を持つ語があるがモーラの数が合わず当てない（予測のまま）");
     }
     /* ⚠️ **合成の前に見る。** ここで見ないと Open JTalk の一時ヒープのピークが
      *    arena の使用と混ざる。PSRAM 無しの板ではこれが内部 DRAM に来る（Lane D）。 */
@@ -1224,6 +1303,7 @@ static void log_reject(const char *text, size_t nbytes, int32_t err_byte) {
 static bool speak_line(const nonki_weights *w, const char *text, size_t nbytes, bool filler) {
     g_last_n_ids = 0;   /* 失敗したら「もう一度」も無効にする（g_last_n_ids の ⚠️） */
     g_pf_n = 0;         /* かな経路は列を作らない（DLS-474） */
+    g_pitch_n = 0;      /* 拍の高低も同じ（DLS-642） */
     if (nbytes == 0) {
         ESP_LOGW(TAG, "空行。かな中間表現を入力すること（例: きょ][おわよ][いて][んきです°ね）");
         return false;
@@ -1290,6 +1370,28 @@ static bool speak_line(const nonki_weights *w, const char *text, size_t nbytes, 
  * ⚠️ **判定は手書きの文字集合ではない** — 凍結テーブルのトークナイザが
  *    行末まで通るかそのもの。ホスト側 `kana_g2p.classify_route()` と同じ規則で、
  *    一致は `uv run python scripts/k1/kb_route_parity.py` が測る。 */
+#if NONKI_ENGLISH
+static bool speak_en(const nonki_weights *w, const char *text, size_t nbytes) {
+    g_last_n_ids = 0;
+    g_pf_n = 0; g_pitch_n = 0;          /* 日本語の漢字経路の列は使わない */
+    int32_t n_ids = 0;
+    int n_g2p = 0;
+    if (!g_en_ok) { ESP_LOGE(TAG, "英語の辞書が使えない（起動ログに理由がある）"); return false; }
+    const int rc = nonki_en_to_ids(text, nbytes, g_ids, NONKI_G2P_IDS_CAP, &n_ids, &n_g2p);
+    if (rc != 0) { ESP_LOGE(TAG, "英語の前処理に失敗: %d", rc); return false; }
+    ESP_LOGI(TAG, "経路: 英語 / %d ids / 辞書に無い語 %d", (int)n_ids, n_g2p);
+    if (n_ids <= 3) { ESP_LOGE(TAG, "読める英単語が無い。英語の声には英文を入力すること"); return false; }
+    if (n_ids > NONKI_MAX_IDS) {
+        ESP_LOGE(TAG, "ids が %d 個で上限 %d を超えた。短く区切ること", (int)n_ids, (int)NONKI_MAX_IDS);
+        return false;
+    }
+    g_last_n_ids = n_ids;
+    snprintf(g_last_text, sizeof g_last_text, "%.*s", (int)nbytes, text);
+    nonki_ui_show(NULL, g_last_text);
+    return synth_once(w, g_ids, n_ids);
+}
+#endif
+
 static bool speak_auto(const nonki_weights *w, const char *text, size_t nbytes, bool filler) {
     if (nbytes == 0) {
         ESP_LOGW(TAG, "空行。かな中間表現か漢字かな交じり文を入力すること"
@@ -1297,6 +1399,9 @@ static bool speak_auto(const nonki_weights *w, const char *text, size_t nbytes, 
         g_last_n_ids = 0;
         return false;
     }
+#if NONKI_ENGLISH
+    if (g_lang_en) return speak_en(w, text, nbytes);
+#endif
 
     nonki_g2p_status why = NONKI_G2P_OK;
     int32_t err_byte = -1;
@@ -1464,6 +1569,10 @@ static void tts_task(void *arg) {
     g_pf = (uint8_t *)heap_caps_malloc((size_t)NONKI_G2P_IDS_CAP * NONKI_PF_NCOL, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!g_pf) g_pf = (uint8_t *)heap_caps_malloc((size_t)NONKI_G2P_IDS_CAP * NONKI_PF_NCOL, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     if (!g_pf) ESP_LOGW(TAG, "文の情報の列の置き場 %d B を確保できない。列なしで喋る", (int)(NONKI_G2P_IDS_CAP * NONKI_PF_NCOL));
+    /* DLS-642: 拍の高低の符号の置き場（1 記号 1 B）。取れなければ高低なし（予測のまま）で喋る */
+    g_pitch = (uint8_t *)heap_caps_malloc((size_t)NONKI_G2P_IDS_CAP, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!g_pitch) g_pitch = (uint8_t *)heap_caps_malloc((size_t)NONKI_G2P_IDS_CAP, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (!g_pitch) ESP_LOGW(TAG, "拍の高低の置き場 %d B を確保できない。高低なしで喋る", (int)NONKI_G2P_IDS_CAP);
     {   /* DLS-477: 採る形の予測器の作業領域は PSRAM に置く（文の頭で 1 回使うだけ。合成の arena は内部 DRAM のまま大きくしない）。
          * PSRAM が無い・取れないときは渡さない = 予測器は arena から取り、下の起動時の arena の検査が足りるかを見る */
         const size_t pn = nonki_mora_f0_scratch_bytes(NONKI_MAX_IDS, 1);
@@ -1545,6 +1654,9 @@ static void tts_task(void *arg) {
 #if NONKI_VNOISE_BUILD
     g_vn_w2 = &w2;
 #endif
+#if NONKI_QRISE_BUILD
+    g_qr_w2 = &w2;
+#endif
     g_vc_w2 = &w2;
 #if NONKI_FILLER2
     g_man1_w = &w2;
@@ -1601,7 +1713,16 @@ static void tts_task(void *arg) {
 #if NONKI_KANJI
     /* ⚠️ **重みより後に開く。** MMU の窓は flash と PSRAM で共有なので、
      *    先に 13.5 MB を貼ると model の mmap が落ちることがある。 */
+#if NONKI_ENGLISH
+    g_lang_en = nonki_weights_vocab(&w) == NONKI_VOCAB_EN;
+    if (g_lang_en) g_en_ok = nonki_en_open();
+    else
+#endif
     g_dict_ok = nonki_dict_open(&g_dict) && nonki_kanji_init();
+#if NONKI_ENGLISH
+    if (g_lang_en) ESP_LOGI(TAG, "英語の声。日本語の辞書は開かない");
+    else
+#endif
     if (!g_dict_ok)
         ESP_LOGW(TAG, "辞書を開けなかった（または作業領域を取れなかった）。"
                       "**かな入力だけ**で続ける");
@@ -1643,7 +1764,11 @@ static void tts_task(void *arg) {
     if (!nonki_audio_setup(NONKI_SR)) { vTaskDelete(NULL); return; }
     if (!nonki_ui_init()) { vTaskDelete(NULL); return; }
 #if NONKI_ATOMS3R_NONKI_CYCLE && NONKI_KANJI
+#if NONKI_ENGLISH
+    if (!g_dict_ok && !g_en_ok) {
+#else
     if (!g_dict_ok) {
+#endif
         ESP_LOGE(TAG, "AtomS3R 3-message mode requires an opened kanji dictionary; refusing to start");
         nonki_ui_cycle_state(nonki_text_at(0));
         nonki_ui_cycle_error("辞書なし・停止");
@@ -1719,7 +1844,7 @@ static void tts_task(void *arg) {
                      voice == NONKI_TWO_VOICE_MAN1 ? "man1" : "female1",
                      (unsigned)message + 1u, current, (unsigned)NONKI_BUTTON_CYCLE_COUNT);
 #else
-            const char *text = g_nonki_messages[cycle_index];
+            const char *text = nonki_text_at(cycle_index);
             const nonki_weights *cur_w = &w;
 #endif
             const size_t nbytes = strlen(text);

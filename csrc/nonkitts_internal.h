@@ -201,9 +201,27 @@ typedef void (*nonki_oc_fn)(void *ctx, int o0, int o1);
 typedef void (*nonki_oc_par_fn)(nonki_oc_fn fn, void *ctx, int o0, int o_mid, int o1);
 void nonki_set_oc_par(nonki_oc_par_fn f);          /* NULL = 分割しない（既定） */
 void nonki_oc_par_seq(nonki_oc_fn fn, void *ctx, int o0, int o_mid, int o1);  /* 同じスレッドで順に 2 回 */
+
+/* スペクトル側の後回し（`-DNONKI_SPEC_ASYNC=1` のときだけ宣言・定義される。nonkitts_stream.c）。post(fn, ctx) は fn(ctx) を
+ * 別の実行者で走らせて**すぐ戻る**。wait() はその fn が戻るまで待つ。post と wait は必ず 1 対 1 で、同時に渡すのは 1 件だけ。
+ * NULL（既定）なら post の場所でその場で走らせる。⚠️ グローバル 1 つ。合成を始める前に設定すること */
+#if defined(NONKI_SPEC_ASYNC) && NONKI_SPEC_ASYNC
+typedef void (*nonki_job_fn)(void *ctx);
+typedef void (*nonki_bg_post_fn)(nonki_job_fn fn, void *ctx);
+typedef void (*nonki_bg_wait_fn)(void);
+void nonki_set_bg(nonki_bg_post_fn post, nonki_bg_wait_fn wait);
+#endif
 nonki_status nonki_conv1d_wr_oc(float *y, const float *x, nonki_wref W, const float *b,
                               int cin, int cout, int ksz, int T, int t0, int t1,
                               nonki_arena *a);
+/* `nonki_conv1d_wr_oc` と同じ（値も同じ）。ただし W8A8 の入力の量子化の置き場を、呼び出し側の領域 qx_scratch（16 B 境界）
+ * にできる。qx_scratch が NULL、または qx_bytes が ALIGN16(cin) * T に足りないときは arena から取る（= `nonki_conv1d_wr_oc`）。
+ * `-DNONKI_HOUT_QX_SCRATCH=1` のときだけ宣言・定義される。hout（nonkitts_stream.c）だけが呼ぶ */
+#if defined(NONKI_HOUT_QX_SCRATCH) && NONKI_HOUT_QX_SCRATCH
+nonki_status nonki_conv1d_wr_oc_with_qx(float *y, const float *x, nonki_wref W, const float *b,
+                                      int cin, int cout, int ksz, int T, int t0, int t1,
+                                      nonki_arena *a, int8_t *qx_scratch, size_t qx_bytes);
+#endif
 /* `nonki_gelu(x, rows * cols)` を行で 2 つに割って同じ実装に任せる（値は同じ）。差し込みが無ければそのまま */
 void nonki_gelu_oc(float *x, int rows, int cols);
 /* `nonki_dwconv1d_wr` と同じ出力。分割が差し込まれていれば量子化（フレーム）と積和（チャネル）を 2 つに割る */

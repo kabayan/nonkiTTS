@@ -46,4 +46,12 @@ void nonki_pf_parse(const nonki_pf_vocab *v, const char *feat, nonki_pf_word *w)
  * 戻り値: 1 = 付いた / 0 = 語のモーラの数の合計が ids のモーラの数と合わない（out は全部 0）/ 負 = ids が読めない・scratch が足りない。 */
 int nonki_pf_expand(const nonki_pf_word *w, int nw, const int32_t *ids, int n_ids, void *scratch, size_t scratch_n, uint8_t *out);
 
+/* DLS-642: 語ごとの拍の高低の符号（ユーザー辞書の節 pitch）を ids の記号の並びに広げる -> out[n_ids]（csrc/mora_f0.h の NONKI_PITCH_*）。
+ * wm[i] = 語 i の拍の数（呼び出し側がラベルを作るときと同じ数え方で数える。DLS-646: 発音を Open JTalk の jpcommon_mora_list の最長一致で
+ * 数えると ニィ = 2 拍になり ids と合う。文の情報の列の読みの数え方〔小さいかなを数えない〕とは別）。
+ * 語 i の符号は pool[ps[i] .. ps[i] + pn[i])（pn[i] = 0 は高低なし = 0）。拍の数の合計が ids のモーラの数と合うときだけ付ける。
+ * 戻り値: 1 = 付いた / 0 = 合計が合わない（out は全部 0）/ 負 = ids が読めない・scratch が足りない。 */
+int nonki_pitch_expand(const uint16_t *wm, int nw, const uint16_t *ps, const uint8_t *pn, const uint8_t *pool,
+                       const int32_t *ids, int n_ids, void *scratch, size_t scratch_n, uint8_t *out);
+
 #endif
