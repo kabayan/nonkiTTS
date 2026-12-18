@@ -22,7 +22,10 @@ typedef struct { int volume; char text[127]; } command_t;
 static QueueHandle_t commands;
 static uint8_t address_type;
 static uint16_t status_handle, volume_handle;
-static atomic_uchar state, volume_now = 30;
+#ifndef NONKI_SPK_VOLUME
+#define NONKI_SPK_VOLUME 128   /* nonki_audio.h の既定と同じ */
+#endif
+static atomic_uchar state, volume_now = NONKI_SPK_VOLUME;
 static void advertise(void);
 
 static int access_control(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *ctx, void *arg) {

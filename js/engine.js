@@ -1,24 +1,37 @@
 // WASM・辞書・声の読み込みと合成。使う言語の辞書と、選んだ声だけを取得する。
 const base = new URL('./', import.meta.url);
 
+// message は日本語、en は英語の文（画面の言語で選ぶ）
+const fail = (ja, en, code) => Object.assign(new Error(ja), { en, code });
+
 async function fetchBytes(file, onProgress) {
   const res = await fetch(new URL(file, base));
-  if (!res.ok) throw new Error(`${file} を取得できませんでした（HTTP ${res.status}）。`);
+  if (!res.ok) throw fail(`${file} を取得できませんでした（HTTP ${res.status}）。`, `Could not download ${file} (HTTP ${res.status}).`);
   const total = Number(res.headers.get('content-length')) || 0;
   let got = 0;
   let stream = res.body.pipeThrough(new TransformStream({
     transform(chunk, ctrl) { got += chunk.byteLength; onProgress(got, total); ctrl.enqueue(chunk); },
   }));
   if (file.endsWith('.gz')) {
-    if (typeof DecompressionStream !== 'function') throw new Error('このブラウザは DecompressionStream に対応していないので、辞書を展開できません。');
+    if (typeof DecompressionStream !== 'function') throw fail('このブラウザは DecompressionStream に対応していないので、辞書を展開できません。', 'This browser does not support DecompressionStream, so the dictionary cannot be unpacked.');
     stream = stream.pipeThrough(new DecompressionStream('gzip'));
   }
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+// 利用者の入力で起きるもの（番号は nonki_web5.c の W5_ERR_*）
+const ERRORS_EN = {
+  '-7': 'The text is empty.',
+  '-8': 'The text is too long. Split it into shorter parts.',
+  '-9': 'This voice cannot read the text. English voices read English text only, and Japanese voices read Japanese text.',
+  '-10': 'This voice cannot read the text.',
+  '-11': 'The Japanese text could not be analyzed.',
+  '-15': 'Out of memory.',
+};
+
 export async function loadCatalog() {
   const res = await fetch(new URL('voices.json', base));
-  if (!res.ok) throw new Error(`voices.json を取得できませんでした（HTTP ${res.status}）。`);
+  if (!res.ok) throw fail(`voices.json を取得できませんでした（HTTP ${res.status}）。`, `Could not download voices.json (HTTP ${res.status}).`);
   return res.json();
 }
 
@@ -26,10 +39,10 @@ export async function createEngine(catalog, onProgress = () => {}) {
   const factory = (await import('./nonki_web5.mjs')).default;
   const mod = await factory({ locateFile: (name) => new URL(name, base).href });
   const str = (p) => (p ? mod.UTF8ToString(p) : '');
-  const check = (rc) => { if (rc < 0) throw new Error(str(mod._nonki_web5_message()) || `nonkiTTS: ${rc}`); return rc; };
+  const check = (rc) => { if (rc < 0) throw fail(str(mod._nonki_web5_message()) || `nonkiTTS: ${rc}`, ERRORS_EN[rc] || `Synthesis failed (nonkiTTS error ${rc}).`, rc); return rc; };
   const push = (bytes) => {
     const p = mod._nonki_web5_alloc(bytes.length);
-    if (!p) throw new Error(`wasm 側で ${bytes.length} B を確保できませんでした（メモリ不足）。`);
+    if (!p) throw fail(`wasm 側で ${bytes.length} B を確保できませんでした（メモリ不足）。`, 'Out of memory.');
     mod.HEAPU8.set(bytes, p);   /* HEAPU8 は毎回 Module から読む（メモリ拡張で detach する） */
     return { p, n: bytes.length };
   };
@@ -42,26 +55,26 @@ export async function createEngine(catalog, onProgress = () => {}) {
   const asset = (record, label) => once(record.file, async () =>
     push(await fetchBytes(record.file, (got, total) => onProgress(label, got, total))));
   const loadDict = (lang) => once('dict:' + lang, async () => {
-    const d = await asset(catalog.dicts[lang], lang === 'en' ? '英語の辞書' : '日本語の辞書');
+    const d = await asset(catalog.dicts[lang], lang === 'en' ? { ja: '英語の辞書', en: 'English dictionary' } : { ja: '日本語の辞書', en: 'Japanese dictionary' });
     check(lang === 'en' ? mod._nonki_web5_load_en(d.p, d.n) : mod._nonki_web5_load_dict(d.p, d.n));
   });
   check(mod._nonki_web5_init());
   const textCap = 16384, textPtr = mod._nonki_web5_alloc(textCap);
-  if (!textPtr) throw new Error('入力文字列用のバッファを確保できませんでした。');
+  if (!textPtr) throw fail('入力文字列用のバッファを確保できませんでした。', 'Out of memory.');
 
   const load = (id) => once('voice:' + id, async () => {
     const v = catalog.voices.find((x) => x.id === id);
     if (!v) throw new Error(`Unknown voice: ${id}`);
     await loadDict(v.lang);
-    const model = await asset(v.model, `${v.label} の声`);
-    const user = v.userdict ? await asset(v.userdict, 'ユーザー辞書') : { p: 0, n: 0 };
+    const model = await asset(v.model, { ja: `${v.label} の声`, en: `voice ${v.id}` });
+    const user = v.userdict ? await asset(v.userdict, { ja: 'ユーザー辞書', en: 'user dictionary' }) : { p: 0, n: 0 };
     return check(mod._nonki_web5_add_voice(model.p, model.n, user.p, user.n, v.gain, v.f0sd));
   });
   return {
     load,   /* 声の番号を返す。run に渡す */
     run(index, text) {
       const n = mod.lengthBytesUTF8(text);
-      if (n >= textCap) throw new Error('入力文が長すぎます。');
+      if (n >= textCap) throw fail('入力文が長すぎます。', ERRORS_EN[-8]);
       check(mod._nonki_web5_select_voice(index));
       mod.stringToUTF8(text, textPtr, textCap);
       const t0 = performance.now();

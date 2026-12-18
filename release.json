@@ -135,7 +135,7 @@
     "board": "AtomS3R + Atomic Echo Base",
     "flashBytes": 8388608,
     "arenaBytes": 174080,
-    "volume": 30,
+    "volume": 60,
     "bluetoothName": "nonkitts-v5",
     "bluetoothService": "b7a60000-8e0d-4d87-a3b5-50ad1562c12f",
     "flashOffsets": {
@@ -148,6 +148,6 @@
   "wasmSha256": "a83e06283191f32102891bcd7eae32b534768e4539950b646cc5df870a94843b",
   "firmware": {
     "bytes": 1204624,
-    "sha256": "6623ae457676a530934edc85bbbf9c2b6518de2e6097073510df494eb970a551"
+    "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
   }
 }

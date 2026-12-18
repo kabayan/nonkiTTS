@@ -32,7 +32,7 @@ def main():
             p = ROOT / name
             assert p.is_file() and not p.is_symlink(), name
             assert name.split('/')[0] in {'js', 'esp32', 'assets', 'csrc', 'scripts', '.github',
-                                             'README.md', 'LICENSE', 'NOTICE.md', 'release.json', '.gitignore', 'index.html'}, name
+                                             'README.md', 'README.en.md', 'LICENSE', 'NOTICE.md', 'release.json', '.gitignore', 'index.html'}, name
             entries[name] = {'bytes': p.stat().st_size, 'sha256': digest(p)}
         manifest_path.write_text(json.dumps({'version': 1, 'files': entries}, indent=2, sort_keys=True) + '\n')
     manifest = json.loads(manifest_path.read_text())

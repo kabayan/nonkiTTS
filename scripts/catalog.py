@@ -73,7 +73,7 @@ def main():
         'dictionaries': {k: {'bytes': d['raw_bytes'], 'sha256': d['raw_sha256']} for k, d in dicts.items()},
         'userDictionaries': {n: {k: record('js', f'assets/{n}.bin')[k] for k in ('bytes', 'sha256')} for n in ('user', 'user-man4')},
         'toolchains': {'emscripten': '6.0.9', 'esp-idf': '5.5', 'm5unified': '0.2.25', 'm5gfx': '0.2.32'},
-        'esp32': {'board': 'AtomS3R + Atomic Echo Base', 'flashBytes': 8388608, 'arenaBytes': 174080, 'volume': 30,
+        'esp32': {'board': 'AtomS3R + Atomic Echo Base', 'flashBytes': 8388608, 'arenaBytes': 174080, 'volume': 60,
                   'bluetoothName': 'nonkitts-v5', 'bluetoothService': 'b7a60000-8e0d-4d87-a3b5-50ad1562c12f',
                   'flashOffsets': {'app': hex(APP), 'model': hex(MODEL), 'dictionary': hex(DICT), 'userDictionary': hex(USER)}},
         'wasmSha256': record('js', 'js/nonki_web5.wasm')['sha256'],

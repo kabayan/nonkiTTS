@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nonkiTTS v5 — 声を選んで喋らせるデモ</title>
+<script>
+/* 画面の言語。?lang= → 前回の選択 → ブラウザの言語の順に決める。描画の前に決めるのでここに置く */
+(function () {
+  var q = new URLSearchParams(location.search).get('lang'), s = null;
+  try { s = localStorage.getItem('nonki_web5_lang'); } catch (e) {}
+  var ok = function (x) { return x === 'ja' || x === 'en'; };
+  document.documentElement.lang = ok(q) ? q : ok(s) ? s : /^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en';
+})();
+</script>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="v5 の声（日本語 9・英語 8）を、サーバー無しでブラウザだけで合成するデモ。端末（AtomS3R）と同じ C のコアを WebAssembly にしている。">
 <link rel="icon" href="icon-32.png">
@@ -54,36 +63,55 @@ table.result th { color:var(--muted); font-weight:400; width:9rem; }
 ul { padding-left:1.3rem; }
 footer { color:var(--muted); font-size:.85rem; margin-top:3rem; }
 code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.88em; }
+html[lang="ja"] [data-l="en"], html[lang="en"] [data-l="ja"] { display:none; }
+.top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem; margin-top:1rem; }
+.top p { margin:0; }
+.langs { display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+.langs button { border:0; border-radius:0; padding:.2rem .7rem; font-size:.85rem; }
+.langs button[aria-pressed="true"] { background:var(--accent); color:var(--bg); }
 </style>
 </head>
 <body>
 <main>
-<p><a href="../">nonkiTTS</a> · <a href="https://github.com/kabayan/nonkiTTS/blob/main/js/README.md">JS の導入手順</a> · <a href="../esp32/">ESP32 版</a></p>
-<h1><img src="icon-192.png" alt="" width="40" height="40" style="vertical-align:middle;border-radius:8px;margin-right:.5rem">nonkiTTS v5 — 声を選んで喋らせるデモ</h1>
-<p class="note"><strong>nonkiTTSのコードやモデルを利用、改造しても自らのWebページやESP32プロジェクトへの利用は、ライセンスに反しない限りにおいて私用、商用で自由に行なえます。</strong></p>
-<p class="sub">nonkiTTS v5 は、<a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a>（MIT）を参考に、声を作るパイプラインを大きく作り直した ESP32 向けの小型音声合成です。日本語 9 声と英語 8 声から選べます。
+<div class="top"><p><a href="../">nonkiTTS</a> · <span data-l="ja"><a href="https://github.com/kabayan/nonkiTTS/blob/main/js/README.md">JS の導入手順</a> · <a href="../esp32/">ESP32 版</a></span><span data-l="en" lang="en"><a href="https://github.com/kabayan/nonkiTTS/blob/main/README.en.md">Setup guide</a> · <a href="../esp32/">ESP32 version (in Japanese)</a></span></p>
+<div class="langs" role="group" aria-label="表示言語 / Language"><button type="button" data-ui="ja" lang="ja">日本語</button><button type="button" data-ui="en" lang="en">English</button></div></div>
+<h1><img src="icon-192.png" alt="" width="40" height="40" style="vertical-align:middle;border-radius:8px;margin-right:.5rem"><span data-l="ja">nonkiTTS v5 — 声を選んで喋らせるデモ</span><span data-l="en" lang="en">nonkiTTS v5 — choose a voice and make it speak</span></h1>
+<p class="note" data-l="ja"><strong>nonkiTTSのコードやモデルを利用、改造しても自らのWebページやESP32プロジェクトへの利用は、ライセンスに反しない限りにおいて私用、商用で自由に行なえます。</strong></p>
+<p class="note" data-l="en" lang="en"><strong>You may use and modify the nonkiTTS code and models in your own web pages and ESP32 projects, for personal or commercial purposes, as long as you follow the licenses.</strong></p>
+<p class="sub" data-l="ja">nonkiTTS v5 は、<a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a>（MIT）を参考に、声を作るパイプラインを大きく作り直した ESP32 向けの小型音声合成です。日本語 9 声と英語 8 声から選べます。
 声は、公開コーパスの文を音声合成で読ませた音声から学習しています（<a href="./NOTICE.txt">声ごとの素材</a>）。
 形態素解析もアクセント推定も音声合成も、全部このページの中で動きます。入力した文はサーバーに送りません。</p>
+<p class="sub" data-l="en" lang="en">nonkiTTS v5 is a small text-to-speech engine for the ESP32. It is based on <a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a> (MIT), with a largely rebuilt pipeline for creating voices. Choose from 9 Japanese and 8 English voices.
+The voices were trained on synthesized readings of sentences from public corpora (<a href="./NOTICE.txt">sources for each voice</a>, in Japanese).
+Text analysis, accent prediction, and speech synthesis all run inside this page. The text you enter is not sent to a server.</p>
 
 <details class="warn">
-<summary><strong>注意</strong></summary>
+<summary><strong><span data-l="ja">注意</span><span data-l="en" lang="en">Notes</span></strong></summary>
+<div data-l="ja">
 <strong>このページの再生部分には sanoTTS-jp のコードが含まれています。</strong>
 sanoTTS-jp の C99 推論コアと漢字経路（形態素解析・アクセント推定。Open JTalk 由来の部分を含む）を、AtomS3R の firmware と同じ v5 の構成で WebAssembly にしています。sanoTTS-jp のコードは <a href="./LICENSE.txt">MIT</a>（Copyright (c) 2026 ayutaz）、Open JTalk 由来の部分は修正 BSD（<a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>）です。
 <br><strong>この声の重みは、sanoTTS-jp のエンジンや辞書（v1.x の firmware・Web デモ・Arduino ライブラリ、配布している辞書）では動作しません。</strong>
 重みの構成（decoder・励起・モーラ F0 予測）と辞書・ユーザー辞書が v5 用に変わっているため、このページと AtomS3R の firmware が使っている v5 の構成のエンジンと辞書が必要です。
+</div>
+<div data-l="en" lang="en">
+<strong>The playback part of this page contains sanoTTS-jp code.</strong>
+The sanoTTS-jp C99 inference core and its Japanese text analysis (including parts derived from Open JTalk) are compiled to WebAssembly in the same v5 configuration as the AtomS3R firmware. The sanoTTS-jp code is under the <a href="./LICENSE.txt">MIT License</a> (Copyright (c) 2026 ayutaz). The parts derived from Open JTalk are under the modified BSD license (<a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>).
+<br><strong>These voice models do not work with the sanoTTS-jp engine or dictionaries (the v1.x firmware, web demo, Arduino library, or distributed dictionaries).</strong>
+The model structure and dictionaries were changed for v5, so the voices need the v5 engine and dictionaries used by this page and the AtomS3R firmware.
+</div>
 </details>
 
 <div class="panel">
 <div id="voices"></div>
   <div class="refs" id="refs"></div>
-  <p class="sub">選んだ声だけを初回に読み込みます（声 約 1.2 MB + 辞書 約 2 MB）。</p>
-  <label for="text"><strong>読ませる文</strong><span id="text-label">（漢字かな交じり文をそのまま）</span></label>
+  <p class="sub"><span data-l="ja">選んだ声だけを初回に読み込みます（声 約 1.2 MB + 辞書 約 2 MB）。</span><span data-l="en" lang="en">Only the selected voice is downloaded, the first time you use it (voice: about 1.2 MB; dictionary: about 2 MB).</span></p>
+  <label for="text"><strong><span data-l="ja">読ませる文</span><span data-l="en" lang="en">Text to speak</span></strong><span id="text-label"></span></label>
   <div class="presets" id="presets"></div>
   <textarea id="text" rows="3" spellcheck="false"></textarea>
   <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:10px;">
-    <button id="play" type="button" style="margin-top:0;">合成して再生</button>
+    <button id="play" type="button" style="margin-top:0;"><span data-l="ja">合成して再生</span><span data-l="en" lang="en">Synthesize and play</span></button>
     <label for="volume" style="margin:0; display:inline-flex; align-items:center; gap:6px; font-size:0.9rem;">
-      音量
+      <span data-l="ja">音量</span><span data-l="en" lang="en">Volume</span>
       <input id="volume" type="range" min="0" max="100" value="100" style="width:140px;">
       <span id="volume-val" style="min-width:3.2em; display:inline-block;">100%</span>
     </label>
@@ -94,33 +122,33 @@ sanoTTS-jp の C99 推論コアと漢字経路（形態素解析・アクセン�
 </div>
 
 <div id="result" hidden>
-<h2>結果</h2>
+<h2><span data-l="ja">結果</span><span data-l="en" lang="en">Result</span></h2>
 <table class="result">
-<tr><th>声</th><td id="r-voice">—</td></tr>
-<tr><th>経路</th><td id="r-route">—</td></tr>
+<tr><th><span data-l="ja">声</span><span data-l="en" lang="en">Voice</span></th><td id="r-voice">—</td></tr>
+<tr><th><span data-l="ja">経路</span><span data-l="en" lang="en">Text route</span></th><td id="r-route">—</td></tr>
 <tr><th>ids</th><td id="r-ids">—</td></tr>
-<tr><th>合成時間</th><td id="r-ms">—</td></tr>
-<tr><th>音声の長さ</th><td id="r-dur">—</td></tr>
+<tr><th><span data-l="ja">合成時間</span><span data-l="en" lang="en">Synthesis time</span></th><td id="r-ms">—</td></tr>
+<tr><th><span data-l="ja">音声の長さ</span><span data-l="en" lang="en">Audio length</span></th><td id="r-dur">—</td></tr>
 <tr><th>xRT</th><td id="r-xrt">—</td></tr>
 <tr><th>arena</th><td id="r-arena">—</td></tr>
-<tr><th>メッセージ</th><td id="r-msg"></td></tr>
+<tr><th><span data-l="ja">メッセージ</span><span data-l="en" lang="en">Message</span></th><td id="r-msg"></td></tr>
 </table>
-<p class="sub">xRT = 合成時間 / 音声の長さ（小さいほど速い。1 未満なら実時間より速い）。この数字はこの端末のブラウザでの値で、実機の値ではありません。</p>
+<p class="sub"><span data-l="ja">xRT = 合成時間 / 音声の長さ（小さいほど速い。1 未満なら実時間より速い）。この数字はこの端末のブラウザでの値で、実機の値ではありません。</span><span data-l="en" lang="en">xRT = synthesis time / audio length. Lower is faster, and below 1 is faster than real time. This value was measured in your browser, not on an ESP32.</span></p>
 </div>
 
 <details class="sec">
-<summary><h2>モデルと辞書のサイズ</h2></summary>
+<summary><h2><span data-l="ja">モデルと辞書のサイズ</span><span data-l="en" lang="en">Model and dictionary sizes</span></h2></summary>
 <table>
-<tr><th>モデル（int8）</th><td id="model-bytes">読み込み中…</td></tr>
-<tr><th>ユーザー辞書</th><td id="user-bytes">読み込み中…</td></tr>
-<tr><th>辞書</th><td id="dict-bytes">読み込み中…</td></tr>
+<tr><th><span data-l="ja">モデル（int8）</span><span data-l="en" lang="en">Models (int8)</span></th><td id="model-bytes">…</td></tr>
+<tr><th><span data-l="ja">ユーザー辞書</span><span data-l="en" lang="en">User dictionaries</span></th><td id="user-bytes">…</td></tr>
+<tr><th><span data-l="ja">辞書</span><span data-l="en" lang="en">Dictionaries</span></th><td id="dict-bytes">…</td></tr>
 </table>
-<p class="sub">ESP32 版と同じモデル・辞書の配布候補を使っています。</p>
+<p class="sub"><span data-l="ja">ESP32 版と同じモデル・辞書の配布候補を使っています。</span><span data-l="en" lang="en">These are the same models and dictionaries used by the ESP32 version.</span></p>
 </details>
 
 <details class="sec">
-<summary><h2>帰属とライセンス</h2></summary>
-<ul>
+<summary><h2><span data-l="ja">帰属とライセンス</span><span data-l="en" lang="en">Attribution and licenses</span></h2></summary>
+<ul data-l="ja">
   <li>声の重み（17 声）と再生用のコード: <a href="./LICENSE.txt">MIT</a>。声ごとの学習素材と、来歴が分かっていない点は <a href="./NOTICE.txt">NOTICE.txt</a> に書いています。</li>
   <li>学習素材の音声: <a href="https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small" rel="noopener">Irodori-TTS v4.1 Small</a>（Aratako/Irodori-TTS-v4.1-Small、作者 Chihiro Arata、<a href="https://choosealicense.com/licenses/mit/" rel="noopener">MIT</a>）で生成した音声で日本語の声を学習しています。英語の声の教師は Qwen3-TTS、参照音声の作成には Chatterbox なども使っています。
     Irodori には 4 項目の Ethical Restrictions（なりすまし禁止・誤情報への利用禁止・声の偶然の類似に関する免責・責任の免責）があり、
@@ -130,6 +158,17 @@ sanoTTS-jp の C99 推論コアと漢字経路（形態素解析・アクセン�
   <li>英語の辞書と読みの推定: The CMU Pronouncing Dictionary と g2p_en。<a href="./NOTICE-english.txt">NOTICE-english.txt</a>。</li>
   <li>Open JTalk（NJD / JPCommon 系、修正 BSD）: <a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>。</li>
   <li>その他の帰属・注意: <a href="./NOTICE.txt">NOTICE.txt</a>。</li>
+</ul>
+<ul data-l="en" lang="en">
+  <li>Voice models (17) and playback code: <a href="./LICENSE.txt">MIT</a>. <a href="./NOTICE.txt">NOTICE.txt</a> (in Japanese) lists the training sources for each voice and the points whose origin is unverified.</li>
+  <li>Training audio: the Japanese voices were trained on audio generated with Irodori-TTS (<a href="https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small" rel="noopener">Aratako/Irodori-TTS-v4.1-Small</a> by Chihiro Arata, <a href="https://choosealicense.com/licenses/mit/" rel="noopener">MIT</a>). The English voices were trained on audio from Qwen3-TTS, using reference audio made with Chatterbox and other tools.
+    Irodori-TTS has four Ethical Restrictions: no impersonation, no misinformation, a disclaimer about accidental resemblance to real voices, and a liability disclaimer.
+    <strong>Users of this demo must likewise not impersonate other people, mislead people, or spread misinformation.</strong>
+    The original text is in <a href="./NOTICE.txt">NOTICE.txt</a>.</li>
+  <li>Japanese dictionary: derived from NAIST-JDIC. <a href="./NOTICE-dictionary.txt">NOTICE-dictionary.txt</a>.</li>
+  <li>English dictionary and pronunciation model: The CMU Pronouncing Dictionary and g2p_en. <a href="./NOTICE-english.txt">NOTICE-english.txt</a>.</li>
+  <li>Open JTalk (NJD / JPCommon, modified BSD): <a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>.</li>
+  <li>Other attributions and notes: <a href="./NOTICE.txt">NOTICE.txt</a>.</li>
 </ul>
 </details>
 </main>

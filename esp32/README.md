@@ -19,7 +19,7 @@ python esp32/flash.py --voice man2 --port /dev/ttyACM0
 
 別の声は `--voice female2` や `--voice man2-en` のように指定します。bootloader・partition table・app・声・辞書・ユーザー辞書（日本語の声だけ）をまとめて書き込むので、以前のファームウェアと区画構成を置き換えます。必要な旧ファームウェアはあらかじめ手元に保存してください。
 
-起動後に BtnA を押すと、声の言語に合わせた 3 文を順に発話します。日本語の文の例は [v5_messages/nonki_messages.h](boards/m5unified/v5_messages/nonki_messages.h) を参照してください。USB シリアルコンソール（115200 bps）へ漢字かな交じりの文（英語の声では英文）を送っても発話できます。ビルド時の音量は 30、合成 arena は 174,080 B です。
+起動後に BtnA を押すと、声の言語に合わせた 3 文を順に発話します。日本語の文の例は [v5_messages/nonki_messages.h](boards/m5unified/v5_messages/nonki_messages.h) を参照してください。USB シリアルコンソール（115200 bps）へ漢字かな交じりの文（英語の声では英文）を送っても発話できます。ビルド時の音量は 60、合成 arena は 174,080 B です。
 
 ## ソースからビルド
 
@@ -55,6 +55,6 @@ https://kabayan.github.io/nonkiTTS/esp32/ を PC の Chrome / Edge で開きま�
 
 ## Bluetooth の発話・音量
 
-書き込み後の端末名は nonkitts-v5 です。USB の書き込み接続を切断して端末が起動した後、同じページの「Bluetooth で接続」で選択します。UTF-8 126 バイトまでの文を送り、端末で発話できます。音量は ES8311 側で調整し、再起動まで有効です。初期値は 30/255（スライダーでは約 12%）。
+書き込み後の端末名は nonkitts-v5 です。USB の書き込み接続を切断して端末が起動した後、同じページの「Bluetooth で接続」で選択します。UTF-8 126 バイトまでの文を送り、端末で発話できます。音量は ES8311 側で調整し、再起動まで有効です。初期値は 60/255（スライダーでは約 24%）。
 
 サービス UUID は b7a60000-8e0d-4d87-a3b5-50ad1562c12f。b7a60001-8e0d-4d87-a3b5-50ad1562c12f の特性に文の UTF-8 を書き込み、0002 で実行状態を読み取り・通知、0003 に音量 0〜255 の 1 バイトを読み書きします。モデル・辞書の flash 更新は Bluetooth では行いません。

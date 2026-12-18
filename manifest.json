@@ -16,9 +16,13 @@
       "bytes": 7328,
       "sha256": "c746da57aeb10f3fbb17891878c66844205b7d3c1cbf870ab877f5f8b0bfe61b"
     },
+    "README.en.md": {
+      "bytes": 4475,
+      "sha256": "325f4803a2abacae06d52c6c2da20f18e38f4d5378ecab7dff522b7f2219f741"
+    },
     "README.md": {
-      "bytes": 3781,
-      "sha256": "1c8abe649e9c958b4acdc85286abdfb8fd53fb62b2193871e3d8353b7171b4da"
+      "bytes": 3818,
+      "sha256": "3220876bff1f4e131c79dbffd8272e74231d6d6b242e4662d49791fc4d70c1a8"
     },
     "assets/dict.bin": {
       "bytes": 3013752,
@@ -422,7 +426,7 @@
     },
     "esp32/README.md": {
       "bytes": 4784,
-      "sha256": "3d74bdab57cb1db5a22bdd97619fb2db6b7c31a08ec85641bcf6291035ef2762"
+      "sha256": "cae0e96a2f372a1ab040721ff205203dab59682865f33e6389c5e4aa981ce0a7"
     },
     "esp32/bluetooth.js": {
       "bytes": 4481,
@@ -498,7 +502,7 @@
     },
     "esp32/build.sh": {
       "bytes": 1200,
-      "sha256": "90804b2e11a593e3d24ad936f8cd2802ae9ca390514b350af4304568d2dbce9d"
+      "sha256": "a92e4238efcd62052c097763e44acb98ca7a19cc3a692496e742c2cce473b4aa"
     },
     "esp32/cmake/nonki_model_rodata.cmake": {
       "bytes": 3556,
@@ -518,7 +522,7 @@
     },
     "esp32/firmware.json": {
       "bytes": 25275,
-      "sha256": "606efd5619c96b951a8219a0a535df153cecdb7cdb5dbd428bb9540f866a3895"
+      "sha256": "e61198e5106f12bdd95ff3e4ef8f7a74dc09bb069422b31113ba6c2fe721c1b7"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
@@ -526,7 +530,7 @@
     },
     "esp32/firmware/app/nonkitts_m5.bin": {
       "bytes": 1204624,
-      "sha256": "6623ae457676a530934edc85bbbf9c2b6518de2e6097073510df494eb970a551"
+      "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
     },
     "esp32/firmware/app/partition-table.bin": {
       "bytes": 3072,
@@ -538,7 +542,7 @@
     },
     "esp32/index.html": {
       "bytes": 4274,
-      "sha256": "a5e83067de38bd31a1322e7d8b63fc2b07b763daeca7667d9876a6409e63bd4d"
+      "sha256": "4023e8a2e355cc42bd29a082df4a91c9a3070db2f87f66c3957d6daea9bd278c"
     },
     "esp32/install-core.js": {
       "bytes": 2593,
@@ -629,8 +633,8 @@
       "sha256": "63a10e697321fc599b9b1dd70f48fb96700ee585d48c3727e184d6af148d0cf9"
     },
     "esp32/main/nonki_ble.c": {
-      "bytes": 5650,
-      "sha256": "e286325d52864a8b7262d23231be8be2d9a18fd267757535e047abfa5595f1f5"
+      "bytes": 5766,
+      "sha256": "c2aa9dfafa67112673d314b20caed1ec0fbd7b72e21cf5195916c7e89c1cdc25"
     },
     "esp32/main/nonki_ble.h": {
       "bytes": 258,
@@ -769,8 +773,8 @@
       "sha256": "48d90cdadb630dfe3b4606a49dc5a27825d7fc377adf0a2425ac6becf04f263b"
     },
     "js/README.md": {
-      "bytes": 2992,
-      "sha256": "41dc7a99c89d07f4006fbcebb5b4330f24e6938c42394ed318af546aba76df4c"
+      "bytes": 3128,
+      "sha256": "bb5464d455f4076ac35eaa4708f7a9db9fd23e8949965b547c058a119c983df0"
     },
     "js/build.sh": {
       "bytes": 2869,
@@ -785,8 +789,8 @@
       "sha256": "a11d70d30edd8ebd1bec78aff9f371a2b510ff043a47c6c1e4167876b9a735a3"
     },
     "js/engine.js": {
-      "bytes": 4141,
-      "sha256": "623b84541aa942c713a2b8d9e296fe73c81c6c41c712f732e07288e5be4d09ea"
+      "bytes": 5147,
+      "sha256": "675d97659d51f5f1a3bacefedf0297534d217a3f2485472de47e32b60040369a"
     },
     "js/example.html": {
       "bytes": 1719,
@@ -805,12 +809,12 @@
       "sha256": "d9341eab2fda6d61226c2b746dc71b353039d7b3a2cb50aca0bd247a732ffeee"
     },
     "js/index.html": {
-      "bytes": 10723,
-      "sha256": "9aa281566407772bb8a629bc7910363b99472c9b7fdac6bbf8aca1125f589a8c"
+      "bytes": 16950,
+      "sha256": "bc9958fe242ac3f28bcb28ec35d9ea2fc073d1067a0c32dd2649c32e05ba9e21"
     },
     "js/main.js": {
-      "bytes": 10232,
-      "sha256": "46fd608ba3b5159e76810834d984efe416ca22e7339d45875a009d5c6fb2c5ed"
+      "bytes": 13192,
+      "sha256": "251ffead4dcae65773575a2cdc3b60c8c41e0d2ad7fd7834700d6d42ea8d59e8"
     },
     "js/nonki_web5.c": {
       "bytes": 29107,
@@ -834,7 +838,7 @@
     },
     "release.json": {
       "bytes": 4577,
-      "sha256": "5aacddc49ce3aa3c3ff11013e47b1c8c405f39d424937bb6c017919821b33f70"
+      "sha256": "b4094e653e0b5262733bc56f4d806a5d819bbab5e19b322fa2245773dc8f6195"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
@@ -842,11 +846,11 @@
     },
     "scripts/catalog.py": {
       "bytes": 5308,
-      "sha256": "a94fc03927d45814f0c882417cd10f63dcff8ffa430eec181a2c424373ef10ed"
+      "sha256": "d99562b9814759293339e50d3df17d7e90534d89207ab4d4c77af50c37e2835d"
     },
     "scripts/distribution.py": {
-      "bytes": 4389,
-      "sha256": "2dae1f89bc3397655e800a6f3580f99fdf0e2b04258585127f3d43ed53356f97"
+      "bytes": 4405,
+      "sha256": "55315654e71ab96475c0665250993e4caf26271932607c184bd52afd5f8126b7"
     }
   },
   "version": 1

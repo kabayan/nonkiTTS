@@ -32,7 +32,15 @@ const el = { text: $('text'), textLabel: $('text-label'), voices: $('voices'), p
   bar: $('bar'), status: $('status'), error: $('error'), result: $('result'), rvoice: $('r-voice'),
   route: $('r-route'), ids: $('r-ids'), ms: $('r-ms'), dur: $('r-dur'), xrt: $('r-xrt'), arena: $('r-arena'), msg: $('r-msg') };
 
-const state = { catalog: null, engine: null, cur: null, ctx: null, gain: null, vol: 1.0, src: null, busy: false };
+const state = { catalog: null, engine: null, cur: null, ctx: null, gain: null, vol: 1.0, src: null, busy: false,
+  picked: null, last: null };
+const ui = () => document.documentElement.lang;                  /* 画面の言語。初期値は index.html の先頭で決める */
+const t = (ja, en) => (ui() === 'en' ? en : ja);
+const voiceName = (v) => t(v.label, `${v.id} (${v.icon === 'man' ? 'male' : 'female'})`);
+const errorText = (e) => t(String((e && e.message) || e), String((e && (e.en || e.message)) || e));
+/* wasm の表示は日本語だけなので、英語の画面では結果に出うるものを置き換える */
+const routeName = (s) => t(s, { '英語': 'English', '辞書': 'Japanese dictionary' }[s] || 'Kana');
+const noteText = (s) => t(s, s.replace(/軟リミッタ (\d+) sample/, 'Soft limiter: $1 samples').replace(/int16 に直すと (\d+) sample がクリップする/, '$1 samples clip in int16'));
 const fmt = (n) => n.toLocaleString('en-US');
 const setStatus = (s) => { el.status.textContent = s; };
 
@@ -53,7 +61,8 @@ function resetResult() {
 
 function onProgress(label, got, total) {
   setProgress(total > 0 ? got / total : null);
-  setStatus(`${label} を読み込み中… ${(got / 1048576).toFixed(1)} MB`);
+  const mb = (got / 1048576).toFixed(1);
+  setStatus(t(`${label.ja} を読み込み中… ${mb} MB`, `Downloading ${label.en}… ${mb} MB`));
 }
 const getEngine = () => {
   state.engine ??= createEngine(state.catalog, onProgress).catch((e) => { state.engine = null; throw e; });
@@ -63,7 +72,7 @@ const getEngine = () => {
 function audioContext() {
   if (state.ctx) return state.ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) throw new Error('このブラウザは Web Audio API に対応していません。');
+  if (!AC) throw new Error(t('このブラウザは Web Audio API に対応していません。', 'This browser does not support the Web Audio API.'));
   try { state.ctx = new AC({ sampleRate: 22050 }); } catch (e) { state.ctx = new AC(); }
   state.gain = state.ctx.createGain();
   state.gain.gain.value = state.vol;
@@ -92,36 +101,40 @@ function play(ctx, pcm, sr) {
   src.onended = () => { if (state.src === src) state.src = null; };
   state.src = src; src.start();
 }
+function showResult() {
+  const { v, r } = state.last, dur = r.pcm.length / r.sampleRate;
+  el.rvoice.textContent = voiceName(v);
+  el.route.textContent = routeName(r.route);
+  el.ids.textContent = `${fmt(r.ids)} ids`;
+  el.ms.textContent = `${r.ms.toFixed(1)} ms`;
+  el.dur.textContent = t(`${dur.toFixed(3)} 秒（${fmt(r.pcm.length)} sample / ${fmt(r.sampleRate)} Hz）`, `${dur.toFixed(3)} s (${fmt(r.pcm.length)} samples / ${fmt(r.sampleRate)} Hz)`);
+  el.xrt.textContent = (r.ms / 1000 / dur).toFixed(3);
+  el.arena.textContent = `${fmt(r.arenaUsed)} / ${fmt(r.arenaBytes)} B`;
+  setMarkedText(el.msg, noteText(r.message));
+}
 async function onPlay() {
   if (state.busy) return;
   const text = el.text.value;
   clearError(); resetResult();
-  if (text.length === 0) { showError('文が空です。'); return; }
+  if (text.length === 0) { showError(t('文が空です。', 'The text is empty.')); return; }
   state.busy = true; el.play.disabled = true;
   let ctx = null;
   try { ctx = audioContext(); ctx.resume(); } catch (e) { /* 再生できなくても合成結果は出す */ }
   try {
     const v = state.cur;
-    setStatus(`${v.label} を準備中…`);
+    setStatus(t(`${v.label} を準備中…`, `Preparing ${voiceName(v)}…`));
     const engine = await getEngine();
     const index = await engine.load(v.id);
-    setProgress(null); setStatus('合成中…');
+    setProgress(null); setStatus(t('合成中…', 'Synthesizing…'));
     await new Promise((r) => setTimeout(r, 0));   /* 「合成中…」を描画させる */
     const r = engine.run(index, text);
-    const dur = r.pcm.length / r.sampleRate;
-    el.rvoice.textContent = v.label;
-    el.route.textContent = r.route;
-    el.ids.textContent = `${fmt(r.ids)} ids`;
-    el.ms.textContent = `${r.ms.toFixed(1)} ms`;
-    el.dur.textContent = `${dur.toFixed(3)} 秒（${fmt(r.pcm.length)} sample / ${fmt(r.sampleRate)} Hz）`;
-    el.xrt.textContent = (r.ms / 1000 / dur).toFixed(3);
-    el.arena.textContent = `${fmt(r.arenaUsed)} / ${fmt(r.arenaBytes)} B`;
-    setMarkedText(el.msg, r.message);
+    state.last = { v, r };
+    showResult();
     el.result.hidden = false;
-    if (ctx) { ctx.resume(); play(ctx, r.pcm, r.sampleRate); setStatus(`${v.label} で合成しました。`); }
-    else setStatus('合成はできましたが、このブラウザでは再生できません。');
+    if (ctx) { ctx.resume(); play(ctx, r.pcm, r.sampleRate); setStatus(t(`${v.label} で合成しました。`, `Synthesized with ${voiceName(v)}.`)); }
+    else setStatus(t('合成はできましたが、このブラウザでは再生できません。', 'Synthesis finished, but this browser cannot play the audio.'));
   } catch (e) {
-    showError(String((e && e.message) || e)); setStatus(''); setProgress(null);
+    showError(errorText(e)); setStatus(''); setProgress(null);
   } finally {
     state.busy = false; el.play.disabled = false;
   }
@@ -142,29 +155,38 @@ function selectVoice(v) {
   state.cur = v;
   if (changed) {
     showPresets(v.lang);
-    el.textLabel.textContent = v.lang === 'en' ? '（英文）' : '（漢字かな交じり文をそのまま）';
     el.text.lang = v.lang;
     if (!el.text.value || Object.values(PRESETS).flat().includes(el.text.value)) el.text.value = PRESETS[v.lang][0];
   }
+  showVoiceText();
+}
+
+/* 選んだ声に付く文言と参考音声 */
+function showVoiceText() {
+  const v = state.cur;
+  el.textLabel.textContent = v.lang === 'en' ? t('（英文）', ' (English)') : t('（漢字かな交じり文をそのまま）', ' (Japanese)');
   el.refs.replaceChildren();
-  for (const [label, f] of [['リファレンス音声', v.reference], ['Irodori-TTS の音声', v.irodori]]) {
+  for (const [label, f] of [[t('リファレンス音声', 'reference audio'), v.reference], [t('Irodori-TTS の音声', 'Irodori-TTS audio'), v.irodori]]) {
     if (!f) continue;
     const fig = document.createElement('figure');
     const cap = document.createElement('figcaption');
-    cap.textContent = `${v.label}: ${label}` + (f.text ? `「${f.text}」` : '');
+    cap.textContent = `${voiceName(v)}: ${label}` + (f.text ? t(`「${f.text}」`, ` “${f.text}”`) : '');
     const au = document.createElement('audio');
     au.controls = true; au.preload = 'none'; au.src = './' + f.file; au.volume = state.vol;
     fig.append(cap, au);
     el.refs.append(fig);
   }
-  try { localStorage.setItem('nonki_web5_voice', v.id); } catch (e) {}
+}
+
+/* 声を自分で選んでいなければ、画面の言語の最初の声にする */
+function defaultVoice(voices) {
+  let saved = null;
+  try { saved = localStorage.getItem('nonki_web5_voice'); } catch (e) {}
+  return voices.find((v) => v.id === (state.picked || saved)) || voices.find((v) => v.lang === ui());
 }
 
 function showVoices(voices) {
-  let saved = null;
-  try { saved = localStorage.getItem('nonki_web5_voice'); } catch (e) {}
-  const first = voices.find((v) => v.id === saved) || voices[0];
-  for (const [lang, title] of [['ja', '日本語の声'], ['en', '英語の声']]) {
+  el.voices.replaceChildren(...[['ja', t('日本語の声', 'Japanese voices')], ['en', t('英語の声', 'English voices')]].map(([lang, title]) => {
     const set = document.createElement('fieldset');
     const legend = document.createElement('legend');
     legend.textContent = title;
@@ -173,29 +195,55 @@ function showVoices(voices) {
     for (const v of voices.filter((x) => x.lang === lang)) {
       const label = document.createElement('label');
       const r = document.createElement('input');
-      r.type = 'radio'; r.name = 'voice'; r.value = v.id; r.checked = v === first;
-      r.addEventListener('change', () => { if (r.checked) selectVoice(v); });
-      label.append(r, voiceIcon(v), v.label.replace('・英語', ''));   /* 言語は見出しに出ている */
+      r.type = 'radio'; r.name = 'voice'; r.value = v.id; r.checked = v === state.cur;
+      r.addEventListener('change', () => {
+        if (!r.checked) return;
+        state.picked = v.id;
+        try { localStorage.setItem('nonki_web5_voice', v.id); } catch (e) {}
+        selectVoice(v);
+      });
+      label.append(r, voiceIcon(v), t(v.label.replace('・英語', ''), voiceName(v).replace('-en ', ' ')));   /* 言語は見出しに出ている */
       grid.append(label);
     }
     set.append(legend, grid);
-    el.voices.append(set);
-  }
-  selectVoice(first);
+    return set;
+  }));
+}
+
+/* 画面の言語に依る表示を全部書き直す。静的な文は index.html の data-l を CSS が切り替える */
+function render() {
+  document.title = t('nonkiTTS v5 — 声を選んで喋らせるデモ', 'nonkiTTS v5 — choose a voice and make it speak');
+  for (const b of document.querySelectorAll('[data-ui]')) b.setAttribute('aria-pressed', String(b.dataset.ui === ui()));
+  const c = state.catalog;
+  if (!c) return;
+  const mb = (n) => `${(n / 1048576).toFixed(2)} MB`;
+  const range = (xs) => { const a = mb(Math.min(...xs)), b = mb(Math.max(...xs)); return a === b ? a : `${a}${t('〜', ' to ')}${b}`; };
+  const n = c.voices.length, model = range(c.voices.map((v) => v.model.bytes)), user = range(c.voices.filter((v) => v.userdict).map((v) => v.userdict.bytes));
+  const { ja, en } = c.dicts;
+  $('model-bytes').textContent = t(`${n} 声 / 1 声 ${model}`, `${n} voices, ${model} each`);
+  $('user-bytes').textContent = t(`${user}（日本語の声）`, `${user} (Japanese voices)`);
+  $('dict-bytes').textContent = t(`日本語 ${mb(ja.raw_bytes)}（配信 ${mb(ja.bytes)}、${fmt(ja.entries)} 語） / 英語 ${mb(en.raw_bytes)}（配信 ${mb(en.bytes)}）`,
+    `Japanese ${mb(ja.raw_bytes)} (download ${mb(ja.bytes)}, ${fmt(ja.entries)} entries) / English ${mb(en.raw_bytes)} (download ${mb(en.bytes)})`);
+  selectVoice(defaultVoice(c.voices));
+  showVoices(c.voices);
+  if (state.last) showResult();
+}
+function setLanguage(lang) {
+  document.documentElement.lang = lang;
+  try { localStorage.setItem('nonki_web5_lang', lang); } catch (e) {}
+  clearError(); if (!state.busy) setStatus('');
+  render();
 }
 
 async function setup() {
   el.play.disabled = true;
+  for (const b of document.querySelectorAll('[data-ui]')) b.addEventListener('click', () => setLanguage(b.dataset.ui));
+  render();
   try {
-    const c = state.catalog = await loadCatalog();
-    const mb = (n) => `${(n / 1048576).toFixed(2)} MB`;
-    const range = (xs) => { const a = mb(Math.min(...xs)), b = mb(Math.max(...xs)); return a === b ? a : `${a}〜${b}`; };
-    $('model-bytes').textContent = `${c.voices.length} 声 / 1 声 ${range(c.voices.map((v) => v.model.bytes))}`;
-    $('user-bytes').textContent = `${range(c.voices.filter((v) => v.userdict).map((v) => v.userdict.bytes))}（日本語の声）`;
-    $('dict-bytes').textContent = `日本語 ${mb(c.dicts.ja.raw_bytes)}（配信 ${mb(c.dicts.ja.bytes)}、${fmt(c.dicts.ja.entries)} 語） / 英語 ${mb(c.dicts.en.raw_bytes)}（配信 ${mb(c.dicts.en.bytes)}）`;
-    showVoices(c.voices);
+    state.catalog = await loadCatalog();
+    render();
     el.play.disabled = false;
-  } catch (e) { showError(`声の一覧を読めませんでした: ${e.message}`); }
+  } catch (e) { showError(t('声の一覧を読めませんでした: ', 'Could not load the voice list: ') + errorText(e)); }
   try { const sv = localStorage.getItem('nonki_web5_vol'); if (sv !== null) applyVolume(sv); else applyVolume(100); } catch (e) { applyVolume(100); }
   if (el.volume) el.volume.addEventListener('input', () => applyVolume(el.volume.value));
   el.play.addEventListener('click', onPlay);
