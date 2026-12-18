@@ -16,11 +16,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', required=True)
     parser.add_argument('--voice', choices=list(catalog['voices']), default='man2')
+    parser.add_argument('--dialect', choices=['standard', 'kansai'], default='standard', help='Japanese voices only')
     parser.add_argument('--built', action='store_true', help='Use output of esp32/build.sh')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
     files = []
-    for record in catalog['voices'][args.voice]['files']:
+    voice = catalog['voices'][args.voice]
+    records = voice['files']
+    if args.dialect == 'kansai':
+        if voice['lang'] != 'ja':
+            parser.error('--dialect kansai needs a Japanese voice')
+        records = records[:-1] + [voice['kansaiUserdict']]
+    for record in records:
         offset, path = record['address'], (ROOT / 'esp32' / record['file']).resolve()
         if args.built and offset in BUILT:
             path = ROOT / 'esp32/.build' / BUILT[offset]
@@ -35,7 +42,7 @@ def main():
     for offset, path in files:
         command += [hex(offset), str(path)]
     if args.dry_run:
-        print(json.dumps({'chip': 'esp32s3', 'voice': args.voice, 'writes': [
+        print(json.dumps({'chip': 'esp32s3', 'voice': args.voice, 'dialect': args.dialect, 'writes': [
             {'offset': hex(offset), 'bytes': path.stat().st_size, 'sha256': digest(path)} for offset, path in files]}, indent=2))
     else:
         subprocess.run(command, check=True)

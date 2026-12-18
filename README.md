@@ -9,7 +9,7 @@
 | 日本語（9 声） | `man2` `man3` `man4` `man5` `man6` | `female2` `female3` `female4` `female5` |
 | 英語（8 声） | `man2-en` `man3-en` `man4-en` `man5-en` `man6-en` | `female2-en` `female3-en` `female4-en` |
 
-英語の声は英文だけを読みます。
+英語の声は英文だけを読みます。日本語の声は、標準語と関西弁の抑揚を切り替えられます（文は書いたとおりに読みます）。
 
 - [ブラウザで試す](https://kabayan.github.io/nonkiTTS/js/)
 - [JavaScript / WASM の利用・組み込み・再ビルド](js/README.md)
@@ -47,7 +47,7 @@ WASM・モデル・辞書は対応する組合せを固定しています。別�
 
 ## ライセンスと帰属
 
-コード・配布する 17 声のモデルは MIT。辞書、Open JTalk、音声素材等の条件は [NOTICE.md](NOTICE.md) と [js/ の各 NOTICE](js/NOTICE.txt) を確認してください。sanoTTS-jp（ayutaz）を参考に、nonkiTTS 用のモデル構成・辞書・再生処理を組み合わせています。
+コード・配布する 17 声のモデルは MIT。関西弁のユーザー辞書は CC BY-SA 3.0 で、元の資料は商用利用の際に各ライセンスの確認が必要です（[NOTICE-kansai.txt](js/NOTICE-kansai.txt)）。辞書、Open JTalk、音声素材等の条件は [NOTICE.md](NOTICE.md) と [js/ の各 NOTICE](js/NOTICE.txt) を確認してください。sanoTTS-jp（ayutaz）を参考に、nonkiTTS 用のモデル構成・辞書・再生処理を組み合わせています。
 
 他人の声への無断のなりすましや、人を誤解させる・誤情報を広める目的で利用しないでください。詳しい条件は NOTICE に記載しています。
 

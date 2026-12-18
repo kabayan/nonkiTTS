@@ -53,6 +53,7 @@ def main():
             if lang == 'ja':
                 suffix = '-man4' if name == 'man4' else ''    # man4 だけ専用のユーザー辞書
                 voice['userdict'] = record('js', f'assets/user{suffix}.bin')
+                voice['userdictKansai'] = record('js', 'assets/user-kansai.bin')
                 files += [(DICT, 'assets/dict.bin', '辞書'), (USER, f'assets/user-image{suffix}.bin', 'ユーザー辞書')]
                 if (ROOT / f'assets/ref-{name}.wav').exists():
                     voice['reference'] = record('js', f'assets/ref-{name}.wav')
@@ -61,8 +62,9 @@ def main():
                 files.append((DICT, 'assets/en-dict.bin', '英語の辞書'))
             voice.update(gain=1.0, f0sd=0.0)
             voices.append(voice)
+            kansai = {'kansaiUserdict': {'address': USER, 'label': '関西弁のユーザー辞書', **record('esp32', 'assets/user-image-kansai.bin')}} if lang == 'ja' else {}
             flash[vid] = {'label': voice['label'], 'lang': lang, 'files': [
-                {'address': address, 'label': label, **record('esp32', path)} for address, path, label in files]}
+                {'address': address, 'label': label, **record('esp32', path)} for address, path, label in files], **kansai}
     dicts = {'ja': {**dictionary('dict'), 'entries': 135000}, 'en': dictionary('en-dict')}
     write('js/voices.json', {'version': 2, 'dicts': dicts, 'voices': voices})
     write('esp32/firmware.json', {'version': VERSION, 'chip': 'ESP32-S3', 'flashBytes': 8388608, 'deviceName': 'nonkitts-v5', 'voices': flash})
@@ -71,7 +73,7 @@ def main():
         'version': VERSION, 'engine': 'nonkiTTS v5 / pf / decoder head 256',
         'voices': [{'id': v['id'], 'lang': v['lang'], 'run': v['run'], 'modelSha256': v['model']['sha256']} for v in voices],
         'dictionaries': {k: {'bytes': d['raw_bytes'], 'sha256': d['raw_sha256']} for k, d in dicts.items()},
-        'userDictionaries': {n: {k: record('js', f'assets/{n}.bin')[k] for k in ('bytes', 'sha256')} for n in ('user', 'user-man4')},
+        'userDictionaries': {n: {k: record('js', f'assets/{n}.bin')[k] for k in ('bytes', 'sha256')} for n in ('user', 'user-man4', 'user-kansai')},
         'toolchains': {'emscripten': '6.0.9', 'esp-idf': '5.5', 'm5unified': '0.2.25', 'm5gfx': '0.2.32'},
         'esp32': {'board': 'AtomS3R + Atomic Echo Base', 'flashBytes': 8388608, 'arenaBytes': 174080, 'volume': 60,
                   'bluetoothName': 'nonkitts-v5', 'bluetoothService': 'b7a60000-8e0d-4d87-a3b5-50ad1562c12f',

@@ -17,9 +17,9 @@ python esp32/flash.py --voice man2 --port /dev/ttyACM0 --dry-run
 python esp32/flash.py --voice man2 --port /dev/ttyACM0
 ```
 
-別の声は `--voice female2` や `--voice man2-en` のように指定します。bootloader・partition table・app・声・辞書・ユーザー辞書（日本語の声だけ）をまとめて書き込むので、以前のファームウェアと区画構成を置き換えます。必要な旧ファームウェアはあらかじめ手元に保存してください。
+別の声は `--voice female2` や `--voice man2-en` のように指定します。日本語の声に `--dialect kansai` を足すと、関西弁の抑揚になります（文は書いたとおりに読みます）。bootloader・partition table・app・声・辞書・ユーザー辞書（日本語の声だけ）をまとめて書き込むので、以前のファームウェアと区画構成を置き換えます。必要な旧ファームウェアはあらかじめ手元に保存してください。
 
-起動後に BtnA を押すと、声の言語に合わせた 3 文を順に発話します。日本語の文の例は [v5_messages/nonki_messages.h](boards/m5unified/v5_messages/nonki_messages.h) を参照してください。USB シリアルコンソール（115200 bps）へ漢字かな交じりの文（英語の声では英文）を送っても発話できます。ビルド時の音量は 60、合成 arena は 174,080 B です。
+起動後に BtnA を押すと、声の言語と話し方に合わせた 3 文を順に発話します。日本語の文の例は [v5_messages/nonki_messages.h](boards/m5unified/v5_messages/nonki_messages.h) を参照してください。USB シリアルコンソール（115200 bps）へ漢字かな交じりの文（英語の声では英文）を送っても発話できます。ビルド時の音量は 60、合成 arena は 174,080 B です。
 
 ## ソースからビルド
 

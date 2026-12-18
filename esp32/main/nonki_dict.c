@@ -360,6 +360,8 @@ void nonki_dict_close(void) {
  * ⚠️ **失敗してもユーザー辞書だけを使わずに続ける**（本辞書・漢字経路には連動させない）。
  *    呼び出し側（main.c）は g_dict_ok と別のフラグで持つ。 */
 #define NONKI_USERDICT_HDR   64u
+static bool s_userdict_kansai;
+bool nonki_userdict_kansai(void) { return s_userdict_kansai; }
 
 static bool userdict_fail(const char *why) {
     ESP_LOGW(TAG, "ユーザー辞書なし（%s）", why);
@@ -408,6 +410,7 @@ bool nonki_userdict_open(jdict_t *u, const jdict_t *main_d) {
                  (unsigned)blen, (double)(esp_timer_get_time() - t0) / 1000.0);
     }
 
+    s_userdict_kansai = memcmp(b + 40, "kansai", 7) == 0;   /* 見出しの +40 = 辞書の種類（空 = 標準語） */
     int r = jdict_open_user(u, b + NONKI_USERDICT_HDR, blen, main_d);
     if (r != 0) {
         char why[64];

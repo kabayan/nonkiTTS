@@ -10,6 +10,11 @@ const PRESETS = {
     '音声合成をマイコンの上で走らせます。',
     '明日の天気は晴れのち曇りでしょう。',
   ],
+  kansai: [
+    '今日はええ天気やなあ。',
+    'この声は、ブラウザの中だけで作ってるんやで。',
+    'ほんまにおおきに。',
+  ],
   en: [
     'Hello! This voice is made entirely inside your browser.',
     "The weather is lovely today, so let's go for a walk.",
@@ -28,15 +33,17 @@ function voiceIcon(v) {
   span.innerHTML = VOICE_ICONS[v.icon] || '';
   return span.firstChild || document.createTextNode('');
 }
-const el = { text: $('text'), textLabel: $('text-label'), voices: $('voices'), play: $('play'), volume: $('volume'), volumeVal: $('volume-val'), presets: $('presets'), refs: $('refs'), barWrap: $('bar-wrap'),
+const el = { text: $('text'), textLabel: $('text-label'), voices: $('voices'), dialect: $('dialect'), play: $('play'), volume: $('volume'), volumeVal: $('volume-val'), presets: $('presets'), refs: $('refs'), barWrap: $('bar-wrap'),
   bar: $('bar'), status: $('status'), error: $('error'), result: $('result'), rvoice: $('r-voice'),
   route: $('r-route'), ids: $('r-ids'), ms: $('r-ms'), dur: $('r-dur'), xrt: $('r-xrt'), arena: $('r-arena'), msg: $('r-msg') };
 
 const state = { catalog: null, engine: null, cur: null, ctx: null, gain: null, vol: 1.0, src: null, busy: false,
-  picked: null, last: null };
+  picked: null, last: null, dialect: 'standard', preset: null };
 const ui = () => document.documentElement.lang;                  /* 画面の言語。初期値は index.html の先頭で決める */
 const t = (ja, en) => (ui() === 'en' ? en : ja);
 const voiceName = (v) => t(v.label, `${v.id} (${v.icon === 'man' ? 'male' : 'female'})`);
+const dialectOf = (v) => (v.userdictKansai ? state.dialect : 'standard');   /* 英語の声には無い */
+const spokenName = (v, dialect) => voiceName(v) + (dialect === 'kansai' ? t('・関西弁', ', Kansai dialect') : '');
 const errorText = (e) => t(String((e && e.message) || e), String((e && (e.en || e.message)) || e));
 /* wasm の表示は日本語だけなので、英語の画面では結果に出うるものを置き換える */
 const routeName = (s) => t(s, { '英語': 'English', '辞書': 'Japanese dictionary' }[s] || 'Kana');
@@ -102,8 +109,8 @@ function play(ctx, pcm, sr) {
   state.src = src; src.start();
 }
 function showResult() {
-  const { v, r } = state.last, dur = r.pcm.length / r.sampleRate;
-  el.rvoice.textContent = voiceName(v);
+  const { v, r, dialect } = state.last, dur = r.pcm.length / r.sampleRate;
+  el.rvoice.textContent = spokenName(v, dialect);
   el.route.textContent = routeName(r.route);
   el.ids.textContent = `${fmt(r.ids)} ids`;
   el.ms.textContent = `${r.ms.toFixed(1)} ms`;
@@ -121,17 +128,17 @@ async function onPlay() {
   let ctx = null;
   try { ctx = audioContext(); ctx.resume(); } catch (e) { /* 再生できなくても合成結果は出す */ }
   try {
-    const v = state.cur;
+    const v = state.cur, dialect = dialectOf(v);
     setStatus(t(`${v.label} を準備中…`, `Preparing ${voiceName(v)}…`));
     const engine = await getEngine();
-    const index = await engine.load(v.id);
+    const index = await engine.load(v.id, dialect);
     setProgress(null); setStatus(t('合成中…', 'Synthesizing…'));
     await new Promise((r) => setTimeout(r, 0));   /* 「合成中…」を描画させる */
     const r = engine.run(index, text);
-    state.last = { v, r };
+    state.last = { v, r, dialect };
     showResult();
     el.result.hidden = false;
-    if (ctx) { ctx.resume(); play(ctx, r.pcm, r.sampleRate); setStatus(t(`${v.label} で合成しました。`, `Synthesized with ${voiceName(v)}.`)); }
+    if (ctx) { ctx.resume(); play(ctx, r.pcm, r.sampleRate); setStatus(t(`${spokenName(v, dialect)} で合成しました。`, `Synthesized with ${spokenName(v, dialect)}.`)); }
     else setStatus(t('合成はできましたが、このブラウザでは再生できません。', 'Synthesis finished, but this browser cannot play the audio.'));
   } catch (e) {
     showError(errorText(e)); setStatus(''); setProgress(null);
@@ -140,8 +147,8 @@ async function onPlay() {
   }
 }
 
-function showPresets(lang) {
-  el.presets.replaceChildren(...PRESETS[lang].map((s) => {
+function showPresets(key) {
+  el.presets.replaceChildren(...PRESETS[key].map((s) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = s;
     b.addEventListener('click', () => { el.text.value = s; el.text.focus(); });
@@ -149,14 +156,16 @@ function showPresets(lang) {
   }));
 }
 
-/* 声を選ぶ。言語が変わり、文が空か例文のままなら、その言語の例文に替える（自分で書いた文は残す） */
+/* 声と話し方を選ぶ。例文の組が変わり、文が空か例文のままなら、その組の例文に替える（自分で書いた文は残す） */
 function selectVoice(v) {
-  const changed = !state.cur || state.cur.lang !== v.lang;
   state.cur = v;
-  if (changed) {
-    showPresets(v.lang);
+  const key = dialectOf(v) === 'kansai' ? 'kansai' : v.lang;
+  el.dialect.hidden = !v.userdictKansai;
+  if (state.preset !== key) {
+    state.preset = key;
+    showPresets(key);
     el.text.lang = v.lang;
-    if (!el.text.value || Object.values(PRESETS).flat().includes(el.text.value)) el.text.value = PRESETS[v.lang][0];
+    if (!el.text.value || Object.values(PRESETS).flat().includes(el.text.value)) el.text.value = PRESETS[key][0];
   }
   showVoiceText();
 }
@@ -218,7 +227,7 @@ function render() {
   if (!c) return;
   const mb = (n) => `${(n / 1048576).toFixed(2)} MB`;
   const range = (xs) => { const a = mb(Math.min(...xs)), b = mb(Math.max(...xs)); return a === b ? a : `${a}${t('〜', ' to ')}${b}`; };
-  const n = c.voices.length, model = range(c.voices.map((v) => v.model.bytes)), user = range(c.voices.filter((v) => v.userdict).map((v) => v.userdict.bytes));
+  const n = c.voices.length, model = range(c.voices.map((v) => v.model.bytes)), user = range(c.voices.filter((v) => v.userdict).flatMap((v) => [v.userdict.bytes, v.userdictKansai.bytes]));
   const { ja, en } = c.dicts;
   $('model-bytes').textContent = t(`${n} 声 / 1 声 ${model}`, `${n} voices, ${model} each`);
   $('user-bytes').textContent = t(`${user}（日本語の声）`, `${user} (Japanese voices)`);
@@ -238,6 +247,16 @@ function setLanguage(lang) {
 async function setup() {
   el.play.disabled = true;
   for (const b of document.querySelectorAll('[data-ui]')) b.addEventListener('click', () => setLanguage(b.dataset.ui));
+  try { if (localStorage.getItem('nonki_web5_dialect') === 'kansai') state.dialect = 'kansai'; } catch (e) {}
+  for (const r of el.dialect.querySelectorAll('input')) {
+    r.checked = r.value === state.dialect;
+    r.addEventListener('change', () => {
+      if (!r.checked) return;
+      state.dialect = r.value;
+      try { localStorage.setItem('nonki_web5_dialect', r.value); } catch (e) {}
+      selectVoice(state.cur);
+    });
+  }
   render();
   try {
     state.catalog = await loadCatalog();

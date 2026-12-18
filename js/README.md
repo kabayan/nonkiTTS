@@ -23,7 +23,7 @@ const { pcm, sampleRate } = synth.synthesize('今日は良い天気ですね。'
 // pcm は Float32Array。Web Audio API の AudioBuffer へコピーして再生します。
 ```
 
-`voice` には `voices.json` の id を渡します。英語の声は `man2-en` のように `-en` が付き、英文だけを読みます。声を切り替えながら使う場合は、辞書を使い回せる [engine.js](engine.js) を直接使います。
+`voice` には `voices.json` の id を渡します。英語の声は `man2-en` のように `-en` が付き、英文だけを読みます。日本語の声は `dialect: 'kansai'` を足すと関西弁の抑揚になります（`engine.load('man2', 'kansai')` も同じ）。声を切り替えながら使う場合は、辞書を使い回せる [engine.js](engine.js) を直接使います。
 
 ```js
 import { createEngine, loadCatalog } from './js/engine.js';

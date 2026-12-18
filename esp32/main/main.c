@@ -753,6 +753,11 @@ static const char *const g_nonki_messages_en[NONKI_MESSAGE_COUNT] = {
     "Would you like a cup of tea?",
 };
 #endif
+static const char *const g_nonki_messages_kansai[NONKI_MESSAGE_COUNT] = {
+    "今日はええ天気やなあ。",
+    "この声は、ちっちゃい端末の中だけで作ってるんやで。",
+    "ほんまにおおきに。",
+};
 /* 押下 index0（0 始まり）で鳴る文。画面に「次に押すと鳴る文」を出すために使う。
  * 2 話者版は nonki_two_voice_slot の message を引く（話者は文に影響しない）。 */
 static const char *nonki_text_at(unsigned int index0) {
@@ -764,6 +769,7 @@ static const char *nonki_text_at(unsigned int index0) {
 #if NONKI_ENGLISH
     if (g_lang_en) return g_nonki_messages_en[index0 % NONKI_MESSAGE_COUNT];
 #endif
+    if (g_udict_ok && nonki_userdict_kansai()) return g_nonki_messages_kansai[index0 % NONKI_MESSAGE_COUNT];
     return g_nonki_messages[index0 % NONKI_MESSAGE_COUNT];
 #endif
 }

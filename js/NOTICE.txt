@@ -49,5 +49,6 @@ nonkiTTS v5 — 帰属と注意（js/NOTICE.txt）
    英単語の語の集合: CEFR-J Wordlist Version 1.5. 東京外国語大学 投野由紀夫研究室.（https://github.com/openlanguageprofiles/olp-en-cefrj。研究・商用とも無償、出典の明記が必要）
    読みの案: kanalizer（VOICEVOX、MIT。https://github.com/VOICEVOX/kanalizer）。見直して直した。
    型（アクセント）の強勢: The CMU Pronouncing Dictionary（Copyright (C) 1993-2015 Carnegie Mellon University、BSD 型。https://github.com/cmusphinx/cmudict）
+   関西弁のユーザー辞書（user-kansai.bin）は MIT ではなく、辞書全体が CC BY-SA 3.0。出典・BSD 3-Clause の表示・商用利用時の注意は NOTICE-kansai.txt（js/ の中）。
 
 7. 既知の制約: 聴取は 1 名・対照なし。モバイルと Safari は未測定。xRT はこの端末のブラウザでの値で実機の値ではない。

@@ -14,6 +14,8 @@ bool nonki_dict_open(jdict_t *d);
 void nonki_dict_close(void);
 /* dict 区画を貼って先頭を返す（中身は見ない。英語の声の nonki_en.c が使う）。nonki_dict_open とは同時に使わない。失敗は NULL */
 const void *nonki_dict_map(size_t *size);
+/* 開いたユーザー辞書が関西弁か（nonki_userdict_open の後に使う） */
+bool nonki_userdict_kansai(void);
 
 /* DLS-308: ユーザー辞書（パーティション `userdict`、subtype 0x42）を貼って開く。
  * 領域は先頭 64 B のヘッダ（"SUD1" / blob 長 u32 LE / SHA-256 32 B / 喋り方の id 24 B）+ K1D1 の blob。

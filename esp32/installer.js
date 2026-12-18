@@ -10,6 +10,7 @@ function update() {
   $('disconnect').disabled = !transport || busy;
   $('write').disabled = !plan || !loader || busy;
   $('voice').disabled = busy;
+  $('dialect').disabled = busy || $('voice').value.endsWith('-en');
 }
 function changedUSB(active) { window.dispatchEvent(new CustomEvent('nonki-usb', { detail: active })); }
 window.addEventListener('nonki-bluetooth', e => { bluetooth = e.detail; update(); });
@@ -22,14 +23,15 @@ fetch('./firmware.json').then(r => r.json()).then(m => {
     for (const [id, v] of Object.entries(m.voices)) if (v.lang === lang) group.append(new Option(v.label, id));
     $('voice').append(group);
   }
+  update();
 }).catch(error);
-$('voice').onchange = () => {
-  plan = null; $('prepared').textContent = '声を変更しました。ファームウェアを準備してください。'; update();
+$('voice').onchange = $('dialect').onchange = () => {
+  plan = null; $('prepared').textContent = '選択を変更しました。ファームウェアを準備してください。'; update();
 };
 $('prepare').onclick = async () => {
   busy = true; plan = null; $('error').hidden = true; update();
   try {
-    plan = await loadFirmware($('voice').value,
+    plan = await loadFirmware($('voice').value, $('dialect').value,
       (n, total) => { $('prepared').textContent = 'ファイルを取得・照合中: ' + n + ' / ' + total; });
     $('prepared').textContent = plan.label + ' / ' + plan.version + ' — ' + plan.files.length + ' ファイルの照合が完了しました。';
   } catch (e) { error(e); } finally { busy = false; update(); }
@@ -89,7 +91,7 @@ $('overwrite-dialog').addEventListener('close', async () => {
     }
     $('progress').value = 100;
     $('status').textContent = selected.label + ' の書き込みが完了しました。端末を再起動します。';
-    $('ble-text').value = selected.lang === 'en' ? 'Would you like a cup of tea?' : '今日は良い天気ですね。';
+    $('ble-text').value = selected.lang === 'en' ? 'Would you like a cup of tea?' : selected.kansai ? '今日はええ天気やなあ。' : '今日は良い天気ですね。';
     $('ble-text').dispatchEvent(new Event('input'));
     await disconnect();
   } catch (e) {

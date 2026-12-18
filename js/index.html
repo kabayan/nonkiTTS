@@ -103,6 +103,12 @@ The model structure and dictionaries were changed for v5, so the voices need the
 
 <div class="panel">
 <div id="voices"></div>
+  <fieldset id="dialect" hidden>
+    <legend><span data-l="ja">話し方</span><span data-l="en" lang="en">Speaking style</span></legend>
+    <label><input type="radio" name="dialect" value="standard"> <span data-l="ja">標準語</span><span data-l="en" lang="en">Standard Japanese</span></label>
+    <label><input type="radio" name="dialect" value="kansai"> <span data-l="ja">関西弁</span><span data-l="en" lang="en">Kansai dialect</span></label>
+    <p class="sub" style="margin:0"><span data-l="ja">関西弁では、抑揚が関西弁になります。文は書いたとおりに読みます（言葉は変換しません）。</span><span data-l="en" lang="en">Kansai dialect changes the intonation only. The text is read as written and is not converted.</span></p>
+  </fieldset>
   <div class="refs" id="refs"></div>
   <p class="sub"><span data-l="ja">選んだ声だけを初回に読み込みます（声 約 1.2 MB + 辞書 約 2 MB）。</span><span data-l="en" lang="en">Only the selected voice is downloaded, the first time you use it (voice: about 1.2 MB; dictionary: about 2 MB).</span></p>
   <label for="text"><strong><span data-l="ja">読ませる文</span><span data-l="en" lang="en">Text to speak</span></strong><span id="text-label"></span></label>
@@ -155,6 +161,7 @@ The model structure and dictionaries were changed for v5, so the voices need the
     <strong>このデモの利用者にも、他人へのなりすましと、人を誤解させる・誤情報を広める目的での利用をしないことを求めます。</strong>
     原文は <a href="./NOTICE.txt">NOTICE.txt</a>。</li>
   <li>日本語の辞書: NAIST-JDIC 由来。<a href="./NOTICE-dictionary.txt">NOTICE-dictionary.txt</a>。</li>
+  <li>関西弁のユーザー辞書: <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA 3.0</a>。<a href="https://github.com/nullponull/kansai-accent-dictionary" rel="noopener">kansai-accent-dictionary</a>（BSD 3-Clause）などに基づきます。元の資料と商用利用時の注意は <a href="./NOTICE-kansai.txt">NOTICE-kansai.txt</a>。</li>
   <li>英語の辞書と読みの推定: The CMU Pronouncing Dictionary と g2p_en。<a href="./NOTICE-english.txt">NOTICE-english.txt</a>。</li>
   <li>Open JTalk（NJD / JPCommon 系、修正 BSD）: <a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>。</li>
   <li>その他の帰属・注意: <a href="./NOTICE.txt">NOTICE.txt</a>。</li>
@@ -166,6 +173,7 @@ The model structure and dictionaries were changed for v5, so the voices need the
     <strong>Users of this demo must likewise not impersonate other people, mislead people, or spread misinformation.</strong>
     The original text is in <a href="./NOTICE.txt">NOTICE.txt</a>.</li>
   <li>Japanese dictionary: derived from NAIST-JDIC. <a href="./NOTICE-dictionary.txt">NOTICE-dictionary.txt</a>.</li>
+  <li>Kansai dialect user dictionary: <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA 3.0</a>, based on <a href="https://github.com/nullponull/kansai-accent-dictionary" rel="noopener">kansai-accent-dictionary</a> (BSD 3-Clause) and its sources. See <a href="./NOTICE-kansai.txt">NOTICE-kansai.txt</a> (in Japanese) for the sources; check their licenses before commercial use.</li>
   <li>English dictionary and pronunciation model: The CMU Pronouncing Dictionary and g2p_en. <a href="./NOTICE-english.txt">NOTICE-english.txt</a>.</li>
   <li>Open JTalk (NJD / JPCommon, modified BSD): <a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>.</li>
   <li>Other attributions and notes: <a href="./NOTICE.txt">NOTICE.txt</a>.</li>

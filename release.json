@@ -123,6 +123,10 @@
     "user-man4": {
       "bytes": 437377,
       "sha256": "0113a543973141de1cb61fb8b6c16b27de98387b78a7f7e8437b4c9e8d0a4cc7"
+    },
+    "user-kansai": {
+      "bytes": 507869,
+      "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
     }
   },
   "toolchains": {
@@ -147,7 +151,7 @@
   },
   "wasmSha256": "a83e06283191f32102891bcd7eae32b534768e4539950b646cc5df870a94843b",
   "firmware": {
-    "bytes": 1204624,
-    "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+    "bytes": 1204832,
+    "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
   }
 }

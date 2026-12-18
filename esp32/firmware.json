@@ -26,8 +26,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -50,7 +50,14 @@
           "bytes": 437441,
           "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "man3": {
       "label": "man3（男声）",
@@ -74,8 +81,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -98,7 +105,14 @@
           "bytes": 437441,
           "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "man4": {
       "label": "man4（男声）",
@@ -122,8 +136,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -146,7 +160,14 @@
           "bytes": 437441,
           "sha256": "bd9a329c2c01a50a1722357101a09cd93d3d017868b9877ad896217d5c5c0c27"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "man5": {
       "label": "man5（男声）",
@@ -170,8 +191,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -194,7 +215,14 @@
           "bytes": 437441,
           "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "man6": {
       "label": "man6（男声）",
@@ -218,8 +246,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -242,7 +270,14 @@
           "bytes": 437441,
           "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "female2": {
       "label": "female2（女声）",
@@ -266,8 +301,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -290,7 +325,14 @@
           "bytes": 437441,
           "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "female3": {
       "label": "female3（女声）",
@@ -314,8 +356,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -338,7 +380,14 @@
           "bytes": 437441,
           "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "female4": {
       "label": "female4（女声）",
@@ -362,8 +411,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -386,7 +435,14 @@
           "bytes": 437441,
           "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "female5": {
       "label": "female5（女声）",
@@ -410,8 +466,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -434,7 +490,14 @@
           "bytes": 437441,
           "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
         }
-      ]
+      ],
+      "kansaiUserdict": {
+        "address": 6225920,
+        "label": "関西弁のユーザー辞書",
+        "file": "../assets/user-image-kansai.bin",
+        "bytes": 507933,
+        "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+      }
     },
     "man2-en": {
       "label": "man2（男声・英語）",
@@ -458,8 +521,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -499,8 +562,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -540,8 +603,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -581,8 +644,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -622,8 +685,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -663,8 +726,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -704,8 +767,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,
@@ -745,8 +808,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204624,
-          "sha256": "2e7fd079c325e60c7f1e359bde433f0b49202b7faf4eea8c7cc2276d5d9badb4"
+          "bytes": 1204832,
+          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
         },
         {
           "address": 1900544,

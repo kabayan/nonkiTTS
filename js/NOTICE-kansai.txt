@@ -1,0 +1,47 @@
+# 関西弁ユーザー辞書
+
+`assets/user-kansai.bin`（端末用の `assets/user-image-kansai.bin` も中身は同じ）は日本語の声で共用する関西弁のユーザー辞書です。元の辞書の表記と拍の高低から自動で作った表に、人が直した行を追加して収録しています。辞書全体を CC BY-SA 3.0 で提供します。
+https://creativecommons.org/licenses/by-sa/3.0/
+
+元の辞書は [nullponull/kansai-accent-dictionary](https://github.com/nullponull/kansai-accent-dictionary)（入力版 `c65ec8f30b56f6fa0ee808e98a96254ef0fcef39`）です。元の辞書には以下の資料が使われています。
+
+- 近畿日本語アクセント辞典、尾水坂本氏。https://sites.google.com/view/omizansakamoto/documents/teishouzan
+- Wikibooks 京阪式アクセント（基礎）、Wikibooks の投稿者、CC BY-SA 3.0。https://ja.wikibooks.org/wiki/京阪式アクセント（基礎）
+- 甲種日本語アクセント辞典、せきゆう氏。https://sekiyu-oh.com/accent/
+
+本辞書の元は研究・学習目的で作成されたものです。商用利用の際は各データソースのライセンスを確認してください。
+
+## 元の辞書の BSD 3-Clause 表示
+
+```text
+BSD 3-Clause License
+
+Copyright (c) 2019-, PKSHA Technology Inc.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+```

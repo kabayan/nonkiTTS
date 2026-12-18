@@ -9,7 +9,7 @@ A small text-to-speech engine that runs entirely in the browser or on an ESP32. 
 | Japanese (9 voices) | `man2` `man3` `man4` `man5` `man6` | `female2` `female3` `female4` `female5` |
 | English (8 voices) | `man2-en` `man3-en` `man4-en` `man5-en` `man6-en` | `female2-en` `female3-en` `female4-en` |
 
-Japanese voices accept ordinary Japanese text, including kanji. English voices read English text only.
+Japanese voices accept ordinary Japanese text, including kanji. English voices read English text only. Japanese voices can use standard or Kansai-dialect intonation; the text itself is read as written.
 
 - [Try it in your browser](https://kabayan.github.io/nonkiTTS/js/?lang=en)
 - [Flash an ESP32 from your browser](https://kabayan.github.io/nonkiTTS/esp32/)
@@ -51,7 +51,7 @@ const { pcm, sampleRate } = synth.synthesize('Would you like a cup of tea?');
 // pcm is a Float32Array. Copy it into a Web Audio API AudioBuffer to play it.
 ```
 
-`voice` is an id from `js/voices.json`. Only the selected voice and the dictionary for its language are downloaded. To switch between voices, use `js/engine.js` directly; it reuses dictionaries that are already loaded.
+`voice` is an id from `js/voices.json`. Only the selected voice and the dictionary for its language are downloaded. For Kansai intonation, add `dialect: 'kansai'` with a Japanese voice. To switch between voices, use `js/engine.js` directly; it reuses dictionaries that are already loaded.
 
 To rebuild the WASM, activate Emscripten SDK 6.0.9 and run `bash js/build.sh`.
 
@@ -67,6 +67,8 @@ source .venv/bin/activate
 python -m pip install 'esptool==4.12.0'
 python esp32/flash.py --voice man2-en --port /dev/ttyACM0
 ```
+
+For Kansai intonation, add `--dialect kansai` with a Japanese voice.
 
 **Flashing replaces the existing firmware, partition table, voice, and dictionaries.** Back up anything you need first.
 
@@ -89,6 +91,6 @@ The app is the same for all voices. `flash.py` writes the selected voice to a se
 
 ## License and attribution
 
-The code and the 17 voice models are released under the MIT License. The dictionaries, Open JTalk, and other third-party components have their own terms: see [NOTICE.md](NOTICE.md) (in Japanese, including training sources and points that remain unverified) and [js/NOTICE-english.txt](js/NOTICE-english.txt) (license texts for the English dictionary and pronunciation model). nonkiTTS is based on sanoTTS-jp by ayutaz, with its own model configuration, dictionaries, and playback processing.
+The code and the 17 voice models are released under the MIT License. The dictionaries, Open JTalk, and other third-party components have their own terms: see [NOTICE.md](NOTICE.md) (in Japanese, including training sources and points that remain unverified) and [js/NOTICE-english.txt](js/NOTICE-english.txt) (license texts for the English dictionary and pronunciation model). The Kansai user dictionary is licensed as a whole under CC BY-SA 3.0, not MIT. Check the licenses of its sources before commercial use: see [js/NOTICE-kansai.txt](js/NOTICE-kansai.txt) (in Japanese). nonkiTTS is based on sanoTTS-jp by ayutaz, with its own model configuration, dictionaries, and playback processing.
 
 Do not use any of the voices to impersonate a person without their explicit consent, to mislead people, or to spread misinformation.

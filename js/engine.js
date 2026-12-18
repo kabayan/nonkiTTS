@@ -62,12 +62,15 @@ export async function createEngine(catalog, onProgress = () => {}) {
   const textCap = 16384, textPtr = mod._nonki_web5_alloc(textCap);
   if (!textPtr) throw fail('入力文字列用のバッファを確保できませんでした。', 'Out of memory.');
 
-  const load = (id) => once('voice:' + id, async () => {
+  // dialect: 'standard' | 'kansai'（日本語の声だけ。重みは同じものを使い、ユーザー辞書だけが変わる）
+  const load = (id, dialect = 'standard') => once(`voice:${id}:${dialect}`, async () => {
     const v = catalog.voices.find((x) => x.id === id);
     if (!v) throw new Error(`Unknown voice: ${id}`);
     await loadDict(v.lang);
     const model = await asset(v.model, { ja: `${v.label} の声`, en: `voice ${v.id}` });
-    const user = v.userdict ? await asset(v.userdict, { ja: 'ユーザー辞書', en: 'user dictionary' }) : { p: 0, n: 0 };
+    const record = dialect === 'kansai' ? v.userdictKansai : v.userdict;
+    if (dialect === 'kansai' && !record) throw fail(`${v.label} は関西弁に対応していません。`, `${v.id} does not support the Kansai dialect.`);
+    const user = record ? await asset(record, { ja: 'ユーザー辞書', en: 'user dictionary' }) : { p: 0, n: 0 };
     return check(mod._nonki_web5_add_voice(model.p, model.n, user.p, user.n, v.gain, v.f0sd));
   });
   return {
