@@ -1,0 +1,25 @@
+# 英語の歌詞を音素の譜にしたもの
+# 1 音符 = 1 音節。記号は ARPA（母音は強勢 0〜2 つき）と | （語の境目）。句読点は書かない
+# Jingle Bells（詞と旋律: James Lord Pierpont, "One Horse Open Sleigh", 1857, パブリックドメイン）
+# 詞は 1857 年の原詩の 1 番とリフレイン（O'er は辞書で 2 音節なので Over と 2 音符に書いた。sleighing は辞書に無く G2P が S L AY1 G IH0 NG と読むので、同じ音の slaying〔S L EY1 IH0 NG〕と書いた）。旋律はこのプロジェクトで音符に書いたもの。1 音符 = 1 音節
+lang=en
+title=Jingle Bells
+key=5
+hold=3
+bpm=120
+
+# ヴァース
+D.AE1:G3:1 SH.IH0.NG.|:E4:1 TH.R.UW1.|:D4:1 DH.AH0.|:C4:1 S.N.OW1:G3:2 -:R:1
+IH0.N.|:G3:0.5 AH0.|:G3:0.5 W.AH1.N.|:G3:1 HH.AO1.R.S.|:E4:1 OW1:D4:1 P.AH0.N.|:C4:1 S.L.EY1:A3:2 -:R:2
+OW1:A3:0.5 V.ER0.|:A3:0.5 DH.AH0.|:F4:1 HH.IH1.L.Z.|:E4:1 W.IY1.|:D4:1 G.OW1:B3:2 -:R:2
+L.AE1:G4:1 F.IH0.NG.|:G4:1 AO1.L.|:F4:1 DH.AH0.|:D4:1 W.EY1:E4:2 -:R:2
+B.EH1.L.Z.|:G3:1 AA1.N.|:E4:1 B.AA1.B.|:D4:1 T.EY1.L.|:C4:1 R.IH1.NG:G3:2 -:R:2
+M.EY1:G3:1 K.IH0.NG.|:E4:1 S.P.IH1:D4:1 R.IH0.T.S.|:C4:1 B.R.AY1.T:A3:2 -:R:2
+OW1.|:A3:1 W.AH1.T.|:F4:1 S.P.AO1.R.T.|:E4:1 T.UW1.|:D4:1 R.AY1.D.|:G4:1 AH0.N.D.|:G4:1 S.IH1.NG.|:G4:1 AH0.|:G4:1
+S.L.EY1:A4:1 IH0.NG.|:G4:1 S.AO1.NG.|:F4:1 T.AH0:D4:1 N.AY1.T:C4:3 -:R:1
+
+# リフレイン
+JH.IH1:E4:1 NG.G.AH0.L.|:E4:1 B.EH1.L.Z.|:E4:2 JH.IH1:E4:1 NG.G.AH0.L.|:E4:1 B.EH1.L.Z.|:E4:2
+JH.IH1:E4:1 NG.G.AH0.L.|:G4:1 AO1.L.|:C4:1.5 DH.AH0.|:D4:0.5 W.EY1:E4:3 -:R:1
+OW1.|:F4:1 W.AH1.T.|:F4:1 JH.OY1.|:F4:1.5 IH1.T.|:F4:0.5 IH1.Z.|:F4:1 T.UW1.|:E4:1 R.AY1.D.|:E4:1 IH0.N.|:E4:0.5 AH0.|:E4:0.5
+W.AH1.N.|:G4:1 HH.AO1.R.S.|:G4:1 OW1:F4:1 P.AH0.N.|:D4:1 S.L.EY1:C4:3 -:R:1

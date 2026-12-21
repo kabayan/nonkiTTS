@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = 'v5-20261219-01'
+VERSION = 'v5-20261222-01'
 JA_RUNS = {
     'man2': 'voice-v5-man2pf-r256-20261206', 'man3': 'voice-v5-man3pf-r256-20261206',
     'man4': 'voice-v5-man4-6c359668-20261214', 'man5': 'voice-v5-man5pf-r256-20261206',
@@ -20,6 +20,58 @@ EN_RUNS = {
 # The app, the voice, the dictionary and the user dictionary (partitions_atoms3r_kanji_ud512k.csv)
 BOOT, TABLE, APP, MODEL, DICT, USER = 0, 0x8000, 0x10000, 0x1d0000, 0x310000, 0x5f0000
 IRODORI_TEXT = 'ミリェノヴィッチが企画した、街のどこからでもワイファイを使えるサービスが始まる。'
+
+# 声ごとの歌い方の値（声の重みを測って決めた値。csrc/nk_sing.h の nk_sing_voice）: 高さの傾き, 切片, 音の中の位置を止めるフレーム, 移調
+SING = {
+    'man2': (6.327362, -32.983661, 2, -10),
+    'man3': (3.16408, -16.845312, 3, -6),
+    'man4': (3.282516, -16.742888, 2, -12),
+    'man5': (3.825653, -19.301938, 3, -15),
+    'man6': (3.679323, -18.614514, 4, -11),
+    'female2': (3.959859, -23.690632, 3, 5),
+    'female3': (3.583668, -20.875297, 3, 3),
+    'female4': (3.980781, -22.061061, 3, -2),
+    'female5': (4.62771, -24.649694, 4, -9),
+    'man2-en': (6.249595, -32.705099, 5, -3),
+    'man3-en': (2.92286, -15.485827, 4, -2),
+    'man4-en': (2.475643, -12.559567, 5, -6),
+    'man5-en': (2.976774, -15.353549, 7, -6),
+    'man6-en': (2.71697, -13.948958, 5, -6),
+    'female2-en': (4.000709, -23.193588, 5, 1),
+    'female3-en': (3.526841, -19.901193, 4, 2),
+    'female4-en': (3.458007, -18.933457, 5, -1),
+}
+# 歌のデモの曲。譜は js/songs/<id>.txt（権利の根拠も同じファイルの冒頭にある）
+SONGS = [
+    ('jingle-bells-ja', 'ja', 'ジングルベル', """粉雪が舞う夜の道 鈴の音が響いてる
+星空の下をゆく さあ声を合わせて歌おうよ さあ
+雪だ そりだ 風になれ 雪の野原こえて歌いながら
+雪だ そりだ 風になれ 雪の野原こえてどこまでも"""),
+    ('donguri-korokoro', 'ja', 'どんぐりころころ', """どんぐりころころ どんぶりこ
+お池にはまって さあ大変
+どじょうが出て来て 今日は
+坊ちゃん一緒に遊びましょう"""),
+    ('haru-yo-koi', 'ja', '春よ来い', """春よ来い 早く来い
+あるきはじめた みいちゃんが
+赤い鼻緒の じょじょはいて
+おんもへ出たいと 待っている"""),
+    ('jingle-bells-en', 'en', 'Jingle Bells', """Dashing through the snow, in a one horse open sleigh,
+O'er the hills we go, laughing all the way;
+Bells on bob tail ring, making spirits bright,
+Oh what sport to ride and sing a sleighing song tonight.
+Jingle bells, jingle bells, jingle all the way;
+Oh! what joy it is to ride in a one horse open sleigh."""),
+    ('twinkle-twinkle-en', 'en', 'Twinkle Twinkle Little Star', """Twinkle, twinkle, little star,
+How I wonder what you are!
+Up above the world so high,
+Like a diamond in the sky.
+Twinkle, twinkle, little star,
+How I wonder what you are!"""),
+    ('mary-had-a-little-lamb-en', 'en', 'Mary Had a Little Lamb', """Mary had a little lamb, little lamb, little lamb,
+Mary had a little lamb, its fleece was white as snow.
+And everywhere that Mary went, Mary went, Mary went,
+Everywhere that Mary went the lamb was sure to go."""),
+]
 
 
 def record(base, name):
@@ -60,13 +112,14 @@ def main():
                     voice['irodori'] = {**record('js', f'assets/irodori-{name}.wav'), 'text': IRODORI_TEXT}
             else:
                 files.append((DICT, 'assets/en-dict.bin', '英語の辞書'))
-            voice.update(gain=1.0, f0sd=0.0)
+            voice.update(gain=1.0, f0sd=0.0, sing=dict(zip(('slope', 'icpt', 'hold', 'key'), SING[vid])))
             voices.append(voice)
             kansai = {'kansaiUserdict': {'address': USER, 'label': '関西弁のユーザー辞書', **record('esp32', 'assets/user-image-kansai.bin')}} if lang == 'ja' else {}
             flash[vid] = {'label': voice['label'], 'lang': lang, 'files': [
                 {'address': address, 'label': label, **record('esp32', path)} for address, path, label in files], **kansai}
     dicts = {'ja': {**dictionary('dict'), 'entries': 135000}, 'en': dictionary('en-dict')}
-    write('js/voices.json', {'version': 2, 'dicts': dicts, 'voices': voices})
+    songs = [{'id': i, 'lang': lang, 'title': title, **record('js', f'js/songs/{i}.txt'), 'lyrics': lyrics} for i, lang, title, lyrics in SONGS]
+    write('js/voices.json', {'version': 2, 'dicts': dicts, 'voices': voices, 'songs': songs})
     write('esp32/firmware.json', {'version': VERSION, 'chip': 'ESP32-S3', 'flashBytes': 8388608, 'deviceName': 'nonkitts-v5', 'voices': flash})
     app = record('esp32', 'esp32/firmware/app/nonkitts_m5.bin')
     write('release.json', {

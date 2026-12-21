@@ -51,7 +51,15 @@ nonkiTTS v5 — 帰属と注意（js/NOTICE.txt）
    型（アクセント）の強勢: The CMU Pronouncing Dictionary（Copyright (C) 1993-2015 Carnegie Mellon University、BSD 型。https://github.com/cmusphinx/cmudict）
    関西弁のユーザー辞書（user-kansai.bin）は MIT ではなく、辞書全体が CC BY-SA 3.0。出典・BSD 3-Clause の表示・商用利用時の注意は NOTICE-kansai.txt（js/ の中）。
 
-7. 既知の制約: 聴取は 1 名・対照なし。モバイルと Safari は未測定。xRT はこの端末のブラウザでの値で実機の値ではない。
+7. 歌のデモの曲（js/songs/）
+   - ジングルベル: 旋律 James Lord Pierpont（1857、パブリックドメイン）。日本語の歌詞はこのプロジェクトのオリジナル（MIT）
+   - どんぐりころころ: 作詞 青木存義（1879–1935）、作曲 梁田貞（1885–1959）。日本での保護期間は満了
+   - 春よ来い: 作詞 相馬御風（1883–1950）、作曲 弘田龍太郎（1892–1952）。日本での保護期間は満了
+   - Jingle Bells: James Lord Pierpont（1857、パブリックドメイン）
+   - Twinkle Twinkle Little Star: 詞 Jane Taylor（1806）、旋律 フランスの古謡（パブリックドメイン）
+   - Mary Had a Little Lamb: 詞 Sarah Josepha Hale（1830）、旋律 Lowell Mason の編曲で広まった童謡（パブリックドメイン）
+
+8. 既知の制約: 聴取は 1 名・対照なし。モバイルと Safari は未測定。xRT はこの端末のブラウザでの値で実機の値ではない。
 
 
 ## ESP32 のファームウェアと第三者コンポーネント

@@ -1,0 +1,16 @@
+# 英語の歌詞を音素の譜にしたもの
+# 1 音符 = 1 音節。記号は ARPA（母音は強勢 0〜2 つき）と | （語の境目）。句読点は書かない
+# Twinkle, Twinkle, Little Star（詞: Jane Taylor, "The Star", 1806 / 旋律: フランスの古謡 "Ah! vous dirai-je, maman"。どちらもパブリックドメイン）
+# 詞は 1 番。旋律はこのプロジェクトで音符に書いたもの。1 音符 = 1 音節
+lang=en
+title=Twinkle Twinkle Little Star
+key=5
+hold=3
+bpm=100
+
+T.W.IH1:G3:1 NG.K.AH0.L.|:G3:1 T.W.IH1:D4:1 NG.K.AH0.L.|:D4:1 L.IH1:E4:1 T.AH0.L.|:E4:1 S.T.AA1.R:D4:1.5 -:R:0.5
+HH.AW1.|:C4:1 AY1.|:C4:1 W.AH1:B3:1 N.D.ER0.|:B3:1 W.AH1.T.|:A3:1 Y.UW1.|:A3:1 AA1.R:G3:1.5 -:R:0.5
+AH1.P.|:D4:1 AH0:D4:1 B.AH1.V.|:C4:1 DH.AH0.|:C4:1 W.ER1.L.D.|:B3:1 S.OW1.|:B3:1 HH.AY1:A3:1.5 -:R:0.5
+L.AY1.K.|:D4:1 AH0.|:D4:1 D.AY1:C4:1 M.AH0.N.D.|:C4:1 IH0.N.|:B3:1 DH.AH0.|:B3:1 S.K.AY1:A3:1.5 -:R:0.5
+T.W.IH1:G3:1 NG.K.AH0.L.|:G3:1 T.W.IH1:D4:1 NG.K.AH0.L.|:D4:1 L.IH1:E4:1 T.AH0.L.|:E4:1 S.T.AA1.R:D4:1.5 -:R:0.5
+HH.AW1.|:C4:1 AY1.|:C4:1 W.AH1:B3:1 N.D.ER0.|:B3:1 W.AH1.T.|:A3:1 Y.UW1.|:A3:1 AA1.R:G3:2

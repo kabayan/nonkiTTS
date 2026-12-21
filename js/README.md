@@ -1,6 +1,6 @@
 # JavaScript / WASM 版
 
-[ブラウザデモ](https://kabayan.github.io/nonkiTTS/js/) を開き、声を選んで文を入力し「合成して再生」を押します。日本語 9 声と英語 8 声があり、選んだ声のモデルと、その言語の辞書だけを初回に読み込みます。音声合成はブラウザ内で行い、入力文を外部サーバーへ送信しません。画面は日本語と英語を切り替えられます（初回はブラウザの言語。URL に `?lang=en` を付けると英語）。音量スライダーで合成音と参考音声の音量を調節できます。
+[ブラウザデモ](https://kabayan.github.io/nonkiTTS/js/) を開き、声を選んで文を入力し「合成して再生」を押します。日本語 9 声と英語 8 声があり、選んだ声のモデルと、その言語の辞書だけを初回に読み込みます。音声合成はブラウザ内で行い、入力文を外部サーバーへ送信しません。画面は日本語と英語を切り替えられます（初回はブラウザの言語。URL に `?lang=en` を付けると英語）。「歌を聞く」では、選んだ声がその言語の曲を歌います。音量スライダーで合成音と参考音声の音量を調節できます。
 
 ## 自分のページへ組み込む
 
@@ -30,6 +30,13 @@ import { createEngine, loadCatalog } from './js/engine.js';
 const engine = await createEngine(await loadCatalog());
 const voice = await engine.load('female4-en');
 const { pcm, sampleRate } = engine.run(voice, 'Would you like a cup of tea?');
+```
+
+歌わせるときは `engine.sing(声の id, 曲の id)` を使います。曲の id は `voices.json` の `songs` にあり、声と曲の言語が同じ組だけ歌えます。譜は [songs/](songs/) にあり、書式は [nk_sing.h](../csrc/nk_sing.h) の冒頭に書いています。
+
+```js
+const song = await engine.sing('female2', 'donguri-korokoro');
+// song.pcm / song.sampleRate は run と同じ形
 ```
 
 自分のサーバーで配信する場合は、`js/` と `assets/` の相対位置を維持してください。`file://` で HTML を直接開かず、HTTP サーバーで配信します。辞書は gzip で保存し、ブラウザの `DecompressionStream` で展開します。

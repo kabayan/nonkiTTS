@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nonkiTTS v5 — 声を選んで喋らせるデモ</title>
+<title>nonkiTTS v5 — 文を読む・歌う 音声合成デモ</title>
 <script>
 /* 画面の言語。?lang= → 前回の選択 → ブラウザの言語の順に決める。描画の前に決めるのでここに置く */
 (function () {
@@ -60,6 +60,11 @@ table.result { border-collapse:collapse; width:100%; font-size:.9rem; }
 table.result th, table.result td { border-bottom:1px solid var(--line); padding:.3rem .4rem; text-align:left; }
 table.result th { color:var(--muted); font-weight:400; width:9rem; }
 #r-msg { white-space:pre-wrap; }
+#sing { margin:1.2rem 0 .8rem; background:var(--bg); }
+#lyrics { white-space:pre-line; color:var(--muted); font-size:.9rem; margin:.6rem 0 0; }
+#song-howto { margin:0 0 .8rem; font-size:.9rem; }
+#song-howto summary { cursor:pointer; }
+#song-howto pre { overflow-x:auto; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:.6rem; }
 ul { padding-left:1.3rem; }
 footer { color:var(--muted); font-size:.85rem; margin-top:3rem; }
 code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.88em; }
@@ -75,7 +80,7 @@ html[lang="ja"] [data-l="en"], html[lang="en"] [data-l="ja"] { display:none; }
 <main>
 <div class="top"><p><a href="../">nonkiTTS</a> · <span data-l="ja"><a href="https://github.com/kabayan/nonkiTTS/blob/main/js/README.md">JS の導入手順</a> · <a href="../esp32/">ESP32 版</a></span><span data-l="en" lang="en"><a href="https://github.com/kabayan/nonkiTTS/blob/main/README.en.md">Setup guide</a> · <a href="../esp32/">ESP32 version (in Japanese)</a></span></p>
 <div class="langs" role="group" aria-label="表示言語 / Language"><button type="button" data-ui="ja" lang="ja">日本語</button><button type="button" data-ui="en" lang="en">English</button></div></div>
-<h1><img src="icon-192.png" alt="" width="40" height="40" style="vertical-align:middle;border-radius:8px;margin-right:.5rem"><span data-l="ja">nonkiTTS v5 — 声を選んで喋らせるデモ</span><span data-l="en" lang="en">nonkiTTS v5 — choose a voice and make it speak</span></h1>
+<h1><img src="icon-192.png" alt="" width="40" height="40" style="vertical-align:middle;border-radius:8px;margin-right:.5rem"><span data-l="ja">nonkiTTS v5 — 文を読む・歌う 音声合成デモ</span><span data-l="en" lang="en">nonkiTTS v5 — text-to-speech and singing demo</span></h1>
 <p class="note" data-l="ja"><strong>nonkiTTSのコードやモデルを利用、改造しても自らのWebページやESP32プロジェクトへの利用は、ライセンスに反しない限りにおいて私用、商用で自由に行なえます。</strong></p>
 <p class="note" data-l="en" lang="en"><strong>You may use and modify the nonkiTTS code and models in your own web pages and ESP32 projects, for personal or commercial purposes, as long as you follow the licenses.</strong></p>
 <p class="sub" data-l="ja">nonkiTTS v5 は、<a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a>（MIT）を参考に、声を作るパイプラインを大きく作り直した ESP32 向けの小型音声合成です。日本語 9 声と英語 8 声から選べます。
@@ -111,6 +116,10 @@ The model structure and dictionaries were changed for v5, so the voices need the
   </fieldset>
   <div class="refs" id="refs"></div>
   <p class="sub"><span data-l="ja">選んだ声だけを初回に読み込みます（声 約 1.2 MB + 辞書 約 2 MB）。</span><span data-l="en" lang="en">Only the selected voice is downloaded, the first time you use it (voice: about 1.2 MB; dictionary: about 2 MB).</span></p>
+  <p class="sub" id="speed"><strong><span data-l="ja">生成速度の目安</span><span data-l="en" lang="en">Typical speed</span></strong><br>
+  <span data-l="ja">パソコン（Ryzen 5 4600H、Chrome）: 1 秒の音声を約 0.02 秒で生成（再生時間の約 45 倍の速さ）。1 分の歌なら 1 秒ほど<br>
+  ESP32（AtomS3R）: 1 秒の音声を約 0.42 秒で生成（約 2.4 倍の速さ）</span><span data-l="en" lang="en">PC (Ryzen 5 4600H, Chrome): about 0.02 s per second of audio (about 45 times faster than real time). A one-minute song takes about 1 second.<br>
+  ESP32 (AtomS3R): about 0.42 s per second of audio (about 2.4 times faster than real time)</span></p>
   <label for="text"><strong><span data-l="ja">読ませる文</span><span data-l="en" lang="en">Text to speak</span></strong><span id="text-label"></span></label>
   <div class="presets" id="presets"></div>
   <textarea id="text" rows="3" spellcheck="false"></textarea>
@@ -122,6 +131,54 @@ The model structure and dictionaries were changed for v5, so the voices need the
       <span id="volume-val" style="min-width:3.2em; display:inline-block;">100%</span>
     </label>
   </div>
+  <fieldset id="sing">
+    <legend><span data-l="ja">歌を聞く</span><span data-l="en" lang="en">Listen to a song</span></legend>
+    <p class="sub" style="margin:0"><span data-l="ja">選んだ声が、このページの中で 1 曲を合成して歌います。</span><span data-l="en" lang="en">The selected voice sings a whole song, synthesized inside this page.</span></p>
+    <div id="songs"></div>
+    <button id="sing-play" type="button"><span data-l="ja">歌う</span><span data-l="en" lang="en">Sing</span></button>
+    <button id="stop" type="button" disabled><span data-l="ja">止める</span><span data-l="en" lang="en">Stop</span></button>
+    <p id="lyrics"></p>
+  </fieldset>
+  <details id="song-howto">
+    <summary><strong><span data-l="ja">曲の作り方</span><span data-l="en" lang="en">How to write a song</span></strong></summary>
+    <div data-l="ja">
+      <p>曲は、1 音ずつ「かな:音名:拍」を並べたテキストです。</p>
+      <pre id="song-example">title=ジングルベル
+key=5
+hold=3
+bpm=120
+こ:G3:1 な:E4:1 ゆ:D4:1 き:C4:1 が:G3:3 ま:G3:0.5 う:G3:0.5
+よ:G3:1 る:E4:1 の:D4:1 み:C4:1 ち:A3:3 -:R:1</pre>
+      <ul>
+        <li><strong>はじめの 4 行</strong>: <code>title</code> は曲名、<code>bpm</code> は速さです。<code>key=5</code> と <code>hold=3</code> はそのまま書きます。高さは声ごとに自動で合わせます。</li>
+        <li><strong>かな</strong>: 1 つの音に 1 字。「きゃ」「しゅ」は 1 字と数えます。歌う音で書きます（助詞の「は」は「わ」、「へ」は「え」）。のばす音は拍を長くします。</li>
+        <li><strong>音名</strong>: <code>C4</code> が真ん中のド。半音は <code>F#4</code>、<code>Bb3</code> のように書きます。<code>G3</code>〜<code>A4</code> に収めると歌いやすくなります。</li>
+        <li><strong>拍</strong>: <code>1</code> が 1 拍、<code>0.5</code> が半拍です。</li>
+        <li><strong>休符</strong>: <code>-:R:1</code>。息つぎの所に入れます。休符なしで続けられるのは 128 音までです。</li>
+        <li><strong>英語の曲</strong>: 先頭に <code>lang=en</code> を書き、歌詞は 1 音節ずつ発音記号で書きます（例: <a href="./songs/twinkle-twinkle-en.txt">Twinkle Twinkle Little Star の譜</a>）。nonkiai の設定の画面に貼るときは、発音記号でなく、ふつうのつづりを 1 音節ずつ書きます。</li>
+      </ul>
+      <p><strong>作った曲の使い方</strong>: このページには曲を足す欄はありません。自分のページでは、譜を <code>js/songs/</code> に置いて <code>voices.json</code> の <code>songs</code> に足すと歌えます。<a href="https://github.com/kabayan/nonkiai" rel="noopener">nonkiai</a> の端末では、<a href="https://kabayan.github.io/nonkiai/settings.html" rel="noopener">設定の画面</a>に貼ると歌います。同じ画面に、AI に曲を作ってもらうための文もあります。</p>
+      <p>歌詞も旋律も、著作権の保護期間が切れたものか、自分で作ったものを使ってください。</p>
+    </div>
+    <div data-l="en" lang="en">
+      <p>A song is a text file with one <code>lyric:note:beats</code> item per note. Japanese lyrics use one kana per note:</p>
+      <pre>title=ジングルベル
+key=5
+hold=3
+bpm=120
+こ:G3:1 な:E4:1 ゆ:D4:1 き:C4:1 が:G3:3 ま:G3:0.5 う:G3:0.5
+よ:G3:1 る:E4:1 の:D4:1 み:C4:1 ち:A3:3 -:R:1</pre>
+      <ul>
+        <li><strong>First four lines</strong>: <code>title</code> is the song name and <code>bpm</code> is the tempo. Write <code>key=5</code> and <code>hold=3</code> as they are. The pitch is adjusted for each voice automatically.</li>
+        <li><strong>Note</strong>: <code>C4</code> is middle C. Write sharps and flats like <code>F#4</code> or <code>Bb3</code>. Notes from <code>G3</code> to <code>A4</code> work best.</li>
+        <li><strong>Beats</strong>: <code>1</code> is one beat and <code>0.5</code> is half a beat.</li>
+        <li><strong>Rest</strong>: <code>-:R:1</code>. Put one where the singer breathes. At most 128 notes can follow each other without a rest.</li>
+        <li><strong>English songs</strong>: start with <code>lang=en</code> and write each syllable in phonetic symbols (ARPAbet). See <a href="./songs/twinkle-twinkle-en.txt">the score of Twinkle Twinkle Little Star</a>.</li>
+      </ul>
+      <p><strong>Using your song</strong>: this page has no box for adding songs. On your own page, put the file in <code>js/songs/</code> and add it to <code>songs</code> in <code>voices.json</code>. On a <a href="https://github.com/kabayan/nonkiai" rel="noopener">nonkiai</a> device, paste it into the <a href="https://kabayan.github.io/nonkiai/settings.html" rel="noopener">settings page</a>, which also has a prompt for asking an AI to write a song. For English songs, that page takes ordinary spelling, one syllable per note, instead of phonetic symbols.</p>
+      <p>Use only lyrics and melodies that are in the public domain or that you wrote yourself.</p>
+    </div>
+  </details>
   <div id="bar-wrap" hidden><div id="bar"></div></div>
   <p id="status"></p>
   <div id="error" class="err" hidden></div>
@@ -164,6 +221,7 @@ The model structure and dictionaries were changed for v5, so the voices need the
   <li>関西弁のユーザー辞書: <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA 3.0</a>。<a href="https://github.com/nullponull/kansai-accent-dictionary" rel="noopener">kansai-accent-dictionary</a>（BSD 3-Clause）などに基づきます。元の資料と商用利用時の注意は <a href="./NOTICE-kansai.txt">NOTICE-kansai.txt</a>。</li>
   <li>英語の辞書と読みの推定: The CMU Pronouncing Dictionary と g2p_en。<a href="./NOTICE-english.txt">NOTICE-english.txt</a>。</li>
   <li>Open JTalk（NJD / JPCommon 系、修正 BSD）: <a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>。</li>
+  <li>歌の曲: 保護期間が満了した曲か、このプロジェクトのオリジナルの歌詞です。曲ごとの作者は <a href="./NOTICE.txt">NOTICE.txt</a>。</li>
   <li>その他の帰属・注意: <a href="./NOTICE.txt">NOTICE.txt</a>。</li>
 </ul>
 <ul data-l="en" lang="en">
@@ -176,6 +234,7 @@ The model structure and dictionaries were changed for v5, so the voices need the
   <li>Kansai dialect user dictionary: <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA 3.0</a>, based on <a href="https://github.com/nullponull/kansai-accent-dictionary" rel="noopener">kansai-accent-dictionary</a> (BSD 3-Clause) and its sources. See <a href="./NOTICE-kansai.txt">NOTICE-kansai.txt</a> (in Japanese) for the sources; check their licenses before commercial use.</li>
   <li>English dictionary and pronunciation model: The CMU Pronouncing Dictionary and g2p_en. <a href="./NOTICE-english.txt">NOTICE-english.txt</a>.</li>
   <li>Open JTalk (NJD / JPCommon, modified BSD): <a href="./NOTICE-openjtalk.txt">NOTICE-openjtalk.txt</a>.</li>
+  <li>Songs: public-domain songs, with original Japanese lyrics for Jingle Bells. <a href="./NOTICE.txt">NOTICE.txt</a> lists the authors.</li>
   <li>Other attributions and notes: <a href="./NOTICE.txt">NOTICE.txt</a>.</li>
 </ul>
 </details>

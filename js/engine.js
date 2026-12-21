@@ -27,6 +27,7 @@ const ERRORS_EN = {
   '-10': 'This voice cannot read the text.',
   '-11': 'The Japanese text could not be analyzed.',
   '-15': 'Out of memory.',
+  '-19': 'This voice cannot sing the song.',
 };
 
 export async function loadCatalog() {
@@ -73,6 +74,17 @@ export async function createEngine(catalog, onProgress = () => {}) {
     const user = record ? await asset(record, { ja: 'ユーザー辞書', en: 'user dictionary' }) : { p: 0, n: 0 };
     return check(mod._nonki_web5_add_voice(model.p, model.n, user.p, user.n, v.gain, v.f0sd));
   });
+  const result = (ms) => {
+    const p = mod._nonki_web5_pcm() >>> 2, count = mod._nonki_web5_n_samples();
+    return { pcm: mod.HEAPF32.slice(p, p + count), sampleRate: mod._nonki_web5_sample_rate(), ms,
+      route: str(mod._nonki_web5_route()), message: str(mod._nonki_web5_message()), ids: mod._nonki_web5_n_ids(),
+      arenaUsed: mod._nonki_web5_arena_used(), arenaBytes: mod._nonki_web5_arena_bytes() };
+  };
+  const loadScore = (id) => once('song:' + id, async () => {
+    const song = catalog.songs.find((x) => x.id === id);
+    if (!song) throw new Error(`Unknown song: ${id}`);
+    return new TextDecoder().decode(await fetchBytes(song.file, (got, total) => onProgress({ ja: song.title, en: song.title }, got, total)));
+  });
   return {
     load,   /* 声の番号を返す。run に渡す */
     run(index, text) {
@@ -82,11 +94,18 @@ export async function createEngine(catalog, onProgress = () => {}) {
       mod.stringToUTF8(text, textPtr, textCap);
       const t0 = performance.now();
       check(mod._nonki_web5_synth(textPtr, n));
-      const ms = performance.now() - t0;
-      const p = mod._nonki_web5_pcm() >>> 2, count = mod._nonki_web5_n_samples();
-      return { pcm: mod.HEAPF32.slice(p, p + count), sampleRate: mod._nonki_web5_sample_rate(), ms,
-        route: str(mod._nonki_web5_route()), message: str(mod._nonki_web5_message()), ids: mod._nonki_web5_n_ids(),
-        arenaUsed: mod._nonki_web5_arena_used(), arenaBytes: mod._nonki_web5_arena_bytes() };
+      return result(performance.now() - t0);
+    },
+    /* 1 曲を歌う。voiceId・songId は voices.json の id で、言語が同じ組だけ歌える。戻り値の形は run と同じ */
+    async sing(voiceId, songId, dialect = 'standard') {
+      const score = await loadScore(songId), index = await load(voiceId, dialect);
+      const v = catalog.voices.find((x) => x.id === voiceId).sing;
+      if (mod.lengthBytesUTF8(score) >= textCap) throw fail('曲が長すぎます。', 'The song is too long.');
+      check(mod._nonki_web5_select_voice(index));
+      mod.stringToUTF8(score, textPtr, textCap);
+      const t0 = performance.now();
+      check(mod._nonki_web5_sing(textPtr, v.slope, v.icpt, v.hold, v.key));
+      return result(performance.now() - t0);
     },
   };
 }

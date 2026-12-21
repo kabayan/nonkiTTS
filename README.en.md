@@ -9,7 +9,9 @@ A small text-to-speech engine that runs entirely in the browser or on an ESP32. 
 | Japanese (9 voices) | `man2` `man3` `man4` `man5` `man6` | `female2` `female3` `female4` `female5` |
 | English (8 voices) | `man2-en` `man3-en` `man4-en` `man5-en` `man6-en` | `female2-en` `female3-en` `female4-en` |
 
-Japanese voices accept ordinary Japanese text, including kanji. English voices read English text only. Japanese voices can use standard or Kansai-dialect intonation; the text itself is read as written.
+Japanese voices accept ordinary Japanese text, including kanji. English voices read English text only. Japanese voices can use standard or Kansai-dialect intonation; the text itself is read as written. In the browser demo, each voice can also sing (three songs in Japanese, three in English).
+
+Typical speed per second of audio: about 0.02 s in a PC browser (Ryzen 5 4600H, Chrome) and about 0.42 s on an ESP32 (AtomS3R).
 
 - [Try it in your browser](https://kabayan.github.io/nonkiTTS/js/?lang=en)
 - [Flash an ESP32 from your browser](https://kabayan.github.io/nonkiTTS/esp32/)

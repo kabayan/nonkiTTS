@@ -13,16 +13,16 @@
       "sha256": "d31a44801606c10cb35ecdbecd86194c49c989730867157f383ce713c3a2dd88"
     },
     "NOTICE.md": {
-      "bytes": 7535,
-      "sha256": "a4ece52be11d2d1b10ef30b89d3f7cc72ccb9f00fc5f835a3fc7d04b9e69ee68"
+      "bytes": 8365,
+      "sha256": "1785d5aba9572647d3ec70e11b816595a559114425e7a537a83e5035427535c8"
     },
     "README.en.md": {
-      "bytes": 4914,
-      "sha256": "ab72c3d4b595a83da7d1f9dd69df9cc65e08178e7be3531ec0af673a98bf0bb4"
+      "bytes": 5134,
+      "sha256": "75ce76b372d23320529b220684267bff6460be75bfa3ce1a639a7e358f835312"
     },
     "README.md": {
-      "bytes": 4125,
-      "sha256": "57710da5879c7ffc47fd40b6abd20821d04099e5c4d841f6efb7bd1cf8b6b0fe"
+      "bytes": 4391,
+      "sha256": "36e3396c31e30c2fcf2f0b8dc48da890923bbcc9cd27b5c4723d2e62d018e868"
     },
     "assets/dict.bin": {
       "bytes": 3013752,
@@ -239,6 +239,14 @@
     "csrc/njd_rules.h": {
       "bytes": 1859,
       "sha256": "e79f703228c259137d8fd184a127f97415f718ca5a38f7e659d0bf4a61a3bdaf"
+    },
+    "csrc/nk_sing.c": {
+      "bytes": 25155,
+      "sha256": "862d875a038b29d278a40be46ae65ef4c6c4fca7c047689695c862127f217be3"
+    },
+    "csrc/nk_sing.h": {
+      "bytes": 12860,
+      "sha256": "523329c6a0b22a222a0bad9d6218daff4efaee8b8e9a459858ebfd5936a2ba80"
     },
     "csrc/nonki_prof.h": {
       "bytes": 6664,
@@ -530,7 +538,7 @@
     },
     "esp32/firmware.json": {
       "bytes": 27750,
-      "sha256": "67d4cf23e10de7abdb127a66d000197c59c25fcc13e2a504c1b5c52f36ecc3c3"
+      "sha256": "0a25c1c4185d83670434072a92a4032520e86e374e9298d69af51580b9c4955d"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
@@ -781,16 +789,16 @@
       "sha256": "14f380a0db8dce139fdcfb731d21e993a31a00b68907515d1c54a5f356241343"
     },
     "js/NOTICE.txt": {
-      "bytes": 6044,
-      "sha256": "7dfb4f9370a8acfcbbd17de054e835e56f8ca385b018f83a26c19de2c9c49f6d"
+      "bytes": 6874,
+      "sha256": "561b35533439d47c7413d502ca488d6785221370ad372bfd476ade31efa6bb6d"
     },
     "js/README.md": {
-      "bytes": 3262,
-      "sha256": "990d8f1f6315d0ad0d4b6e85d28527374b6e82ebe7c032d1149adc1dafa5dbdc"
+      "bytes": 3756,
+      "sha256": "1f24abf61e304c7cf4f5c790cca760cb0c84edf0bdd2157f4600ac12754404d0"
     },
     "js/build.sh": {
-      "bytes": 2869,
-      "sha256": "aece5b268cf45289f8cf964c1abb443da24b8845ea24ca3cf51551a4bcc60d33"
+      "bytes": 2890,
+      "sha256": "07989b40d6fb805fe1f4cafb33da741bca14298ab7d1e700a934382628a6a7a8"
     },
     "js/embed.html": {
       "bytes": 630,
@@ -801,8 +809,8 @@
       "sha256": "30c61f5939b635b173be22bf90e68ee87f2b6af89a3c936d334a0e8f4a26aac4"
     },
     "js/engine.js": {
-      "bytes": 5538,
-      "sha256": "0d75e8692fea2e821d2595e72a64cbcc1a28300bbf0ba1a61f42056def83f489"
+      "bytes": 6657,
+      "sha256": "5fb22bbe3600424d100788fc351d9acfd8b3d38e64cb7a5fd350662e85fd2244"
     },
     "js/example.html": {
       "bytes": 1719,
@@ -821,48 +829,72 @@
       "sha256": "d9341eab2fda6d61226c2b746dc71b353039d7b3a2cb50aca0bd247a732ffeee"
     },
     "js/index.html": {
-      "bytes": 18539,
-      "sha256": "7be710ef09b6fe00ebe28a06d930b3548264541c9d443cb7771b014d8fec848c"
+      "bytes": 25107,
+      "sha256": "1cf65473b56c78ce154e18672149e1ac61874ae85f81d3b09898f070b41b6079"
     },
     "js/main.js": {
-      "bytes": 14281,
-      "sha256": "216640f074fd0dd5a1024d32d322124211d712386c4430e1a18dbd2c5d96e7dd"
+      "bytes": 16769,
+      "sha256": "eb2d073b8460dfd04b4ea0acfb26bbb0ea23aec0ad1777fe72f494c5d3a1d78e"
     },
     "js/nonki_web5.c": {
-      "bytes": 29107,
-      "sha256": "8633bd72e1db7123ad335b9e59aa3dbe371e3a17ff27abf8f938007381ee54c6"
+      "bytes": 34570,
+      "sha256": "66cc5ba8c327eb00afa986d275b7cb14b7e91f294f30b2f1af09a8c30bd0ab8c"
     },
     "js/nonki_web5.mjs": {
-      "bytes": 13276,
-      "sha256": "c8349ef6e9088134610b1a6ccc2ce0a0f477b7e4407f19abb9b1855fd37a6627"
+      "bytes": 13368,
+      "sha256": "caeea1ebfefd7820aada77a2d51ac373771b84687b62b2fb0a33564001cf979f"
     },
     "js/nonki_web5.wasm": {
-      "bytes": 245123,
-      "sha256": "a83e06283191f32102891bcd7eae32b534768e4539950b646cc5df870a94843b"
+      "bytes": 283455,
+      "sha256": "d9075428523e2f2e839ae918abe5549c66ad2e37a245e0a364ff56ea1a20b271"
+    },
+    "js/songs/donguri-korokoro.txt": {
+      "bytes": 1336,
+      "sha256": "7a84a981690fa8bfc366851d0f84d4fa5aa4530b82a971a1f6219c492a77f2ba"
+    },
+    "js/songs/haru-yo-koi.txt": {
+      "bytes": 1181,
+      "sha256": "c12207cca053d74e2fe79216097c9c005d3d8a7ea003170c3f6fc213a56036c2"
+    },
+    "js/songs/jingle-bells-en.txt": {
+      "bytes": 1766,
+      "sha256": "730007f05f359a7d2afa3f3d6a9254d8e58f27c7db49ebab481916c2690fd3a1"
+    },
+    "js/songs/jingle-bells-ja.txt": {
+      "bytes": 1503,
+      "sha256": "30f0991c48dc91013e507502359567cfc30fc3f77b0b44db9ad3a3ad47654f2d"
+    },
+    "js/songs/mary-had-a-little-lamb-en.txt": {
+      "bytes": 1281,
+      "sha256": "e0d84fee5f4b2af10c264214b8b722f1a49d56aec253c593abafef6ac80a015c"
+    },
+    "js/songs/twinkle-twinkle-en.txt": {
+      "bytes": 1132,
+      "sha256": "1a35128a909bb6d72866a7f3a7e53cfc1b119ab6fcb567b8779484628fe22bc2"
     },
     "js/v5_defs.sh": {
       "bytes": 793,
       "sha256": "458c82778904fdd6a1e47a677c31818a8beb2bfb10a8dd1969e4f79967af1630"
     },
     "js/voices.json": {
-      "bytes": 11488,
-      "sha256": "20816ecfea8138189cbb682aa4c26f2dda04b255cc0fa811e86a6f23789e1485"
+      "bytes": 16375,
+      "sha256": "5d5c33e77f36d52d2e0c58c32665a7164bcc58fcde0797a276393be494e6251a"
     },
     "release.json": {
       "bytes": 4711,
-      "sha256": "1938385993b83739dcf919a1c897ca6bdc0d05906ab79bca8aef502932174832"
+      "sha256": "5e6d3816259fbe9d359ad0a0753e0a3ad758323f47be1a3661c3a742d5285883"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
       "sha256": "4f9172cd8f49ecd228a95318b6e5a777cf7d875b6bc96b4890681f4331218125"
     },
     "scripts/catalog.py": {
-      "bytes": 5591,
-      "sha256": "61ee2f4270620a61c617f54f38edec3c6f1da20d82ede2726651d85ee5d95350"
+      "bytes": 8512,
+      "sha256": "e736d572305cfc758768f837753403ab8e6c6de104f64c14fd4de09676a7ec96"
     },
     "scripts/distribution.py": {
-      "bytes": 4499,
-      "sha256": "952d11b6978f887b0fef93beedb12daeeaf554fe1bc9174b2307d0b95573503b"
+      "bytes": 4888,
+      "sha256": "80ba3fb9e3b5a76e0185313fe5d51afababf349c2675655251fa680d049cef07"
     }
   },
   "version": 1

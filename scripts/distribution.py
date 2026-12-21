@@ -54,13 +54,17 @@ def main():
         p = (ROOT / 'js' / record['file']).resolve()
         assert p.is_relative_to(ROOT / 'assets')
         assert p.stat().st_size == record['bytes'] and digest(p) == record['sha256'], p
+    assert {s['lang'] for s in voices['songs']} == {'ja', 'en'} and all('sing' in v for v in voices['voices'])
+    for record in voices['songs']:
+        p = (ROOT / 'js' / record['file']).resolve()
+        assert p.is_relative_to(ROOT / 'js/songs') and p.stat().st_size == record['bytes'] and digest(p) == record['sha256'], p
     print(f'OK distribution: {len(manifest["files"])} files, fixed voices and assets verified')
     if args.command == 'site':
         out = args.out.resolve()
         assert out != ROOT and not ROOT.is_relative_to(out)
         if out.exists():
             shutil.rmtree(out)
-        names = ['index.html', 'release.json', 'LICENSE', 'NOTICE.md'] + ['js/' + n for n in JS_FILES]
+        names = ['index.html', 'release.json', 'LICENSE', 'NOTICE.md'] + ['js/' + n for n in JS_FILES] + [n for n in manifest['files'] if n.startswith('js/songs/')]
         names += [n for n in manifest['files'] if n.startswith('assets/')]
         names += ['esp32/' + n for n in ['index.html', 'installer.css', 'installer.js', 'install-core.js', 'bluetooth.js', 'firmware.json']]
         names += [n for n in manifest['files'] if n.startswith(('esp32/firmware/', 'esp32/vendor/', 'esp32/licenses/'))]

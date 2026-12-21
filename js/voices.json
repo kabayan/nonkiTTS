@@ -51,7 +51,13 @@
         "text": "ミリェノヴィッチが企画した、街のどこからでもワイファイを使えるサービスが始まる。"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 6.327362,
+        "icpt": -32.983661,
+        "hold": 2,
+        "key": -10
+      }
     },
     {
       "id": "man3",
@@ -75,7 +81,13 @@
         "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.16408,
+        "icpt": -16.845312,
+        "hold": 3,
+        "key": -6
+      }
     },
     {
       "id": "man4",
@@ -99,7 +111,13 @@
         "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.282516,
+        "icpt": -16.742888,
+        "hold": 2,
+        "key": -12
+      }
     },
     {
       "id": "man5",
@@ -123,7 +141,13 @@
         "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.825653,
+        "icpt": -19.301938,
+        "hold": 3,
+        "key": -15
+      }
     },
     {
       "id": "man6",
@@ -147,7 +171,13 @@
         "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.679323,
+        "icpt": -18.614514,
+        "hold": 4,
+        "key": -11
+      }
     },
     {
       "id": "female2",
@@ -182,7 +212,13 @@
         "text": "ミリェノヴィッチが企画した、街のどこからでもワイファイを使えるサービスが始まる。"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.959859,
+        "icpt": -23.690632,
+        "hold": 3,
+        "key": 5
+      }
     },
     {
       "id": "female3",
@@ -206,7 +242,13 @@
         "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.583668,
+        "icpt": -20.875297,
+        "hold": 3,
+        "key": 3
+      }
     },
     {
       "id": "female4",
@@ -230,7 +272,13 @@
         "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.980781,
+        "icpt": -22.061061,
+        "hold": 3,
+        "key": -2
+      }
     },
     {
       "id": "female5",
@@ -254,7 +302,13 @@
         "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 4.62771,
+        "icpt": -24.649694,
+        "hold": 4,
+        "key": -9
+      }
     },
     {
       "id": "man2-en",
@@ -268,7 +322,13 @@
         "sha256": "a9d0db70184a6e791998f94dfa9c25592a1850c79454d544b3d48ff540948fd7"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 6.249595,
+        "icpt": -32.705099,
+        "hold": 5,
+        "key": -3
+      }
     },
     {
       "id": "man3-en",
@@ -282,7 +342,13 @@
         "sha256": "8f35e82c8f6a9aea4513b2ea0b8abe91cac305bc8a030dfa6edd8db7d5bf5027"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 2.92286,
+        "icpt": -15.485827,
+        "hold": 4,
+        "key": -2
+      }
     },
     {
       "id": "man4-en",
@@ -296,7 +362,13 @@
         "sha256": "6ca0706451e1026a1711ee6e3db1a100279e24f069156623632456820dd39751"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 2.475643,
+        "icpt": -12.559567,
+        "hold": 5,
+        "key": -6
+      }
     },
     {
       "id": "man5-en",
@@ -310,7 +382,13 @@
         "sha256": "657d7f77c2b0b6e74266c941a8002656814a2c2b2706904eb5806779e8bef6bd"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 2.976774,
+        "icpt": -15.353549,
+        "hold": 7,
+        "key": -6
+      }
     },
     {
       "id": "man6-en",
@@ -324,7 +402,13 @@
         "sha256": "05de4662b62d3113038a5902e17ae2a518fdf56034c017702f01a06e36c5c3de"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 2.71697,
+        "icpt": -13.948958,
+        "hold": 5,
+        "key": -6
+      }
     },
     {
       "id": "female2-en",
@@ -338,7 +422,13 @@
         "sha256": "8bba9b7f9aa1a4e991c7aee793b551865885ad2ccd84a09bdeccf555dcf57b13"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 4.000709,
+        "icpt": -23.193588,
+        "hold": 5,
+        "key": 1
+      }
     },
     {
       "id": "female3-en",
@@ -352,7 +442,13 @@
         "sha256": "fafdc78a235f354631c94a6207cdb974db15ed7979c4daf5006a72c0a0a18064"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.526841,
+        "icpt": -19.901193,
+        "hold": 4,
+        "key": 2
+      }
     },
     {
       "id": "female4-en",
@@ -366,7 +462,69 @@
         "sha256": "a3313c8b0bcdb051d89ddf824928a7bafd9219a3b9c81b51bc15e248a63828f2"
       },
       "gain": 1.0,
-      "f0sd": 0.0
+      "f0sd": 0.0,
+      "sing": {
+        "slope": 3.458007,
+        "icpt": -18.933457,
+        "hold": 5,
+        "key": -1
+      }
+    }
+  ],
+  "songs": [
+    {
+      "id": "jingle-bells-ja",
+      "lang": "ja",
+      "title": "ジングルベル",
+      "file": "songs/jingle-bells-ja.txt",
+      "bytes": 1503,
+      "sha256": "30f0991c48dc91013e507502359567cfc30fc3f77b0b44db9ad3a3ad47654f2d",
+      "lyrics": "粉雪が舞う夜の道 鈴の音が響いてる\n星空の下をゆく さあ声を合わせて歌おうよ さあ\n雪だ そりだ 風になれ 雪の野原こえて歌いながら\n雪だ そりだ 風になれ 雪の野原こえてどこまでも"
+    },
+    {
+      "id": "donguri-korokoro",
+      "lang": "ja",
+      "title": "どんぐりころころ",
+      "file": "songs/donguri-korokoro.txt",
+      "bytes": 1336,
+      "sha256": "7a84a981690fa8bfc366851d0f84d4fa5aa4530b82a971a1f6219c492a77f2ba",
+      "lyrics": "どんぐりころころ どんぶりこ\nお池にはまって さあ大変\nどじょうが出て来て 今日は\n坊ちゃん一緒に遊びましょう"
+    },
+    {
+      "id": "haru-yo-koi",
+      "lang": "ja",
+      "title": "春よ来い",
+      "file": "songs/haru-yo-koi.txt",
+      "bytes": 1181,
+      "sha256": "c12207cca053d74e2fe79216097c9c005d3d8a7ea003170c3f6fc213a56036c2",
+      "lyrics": "春よ来い 早く来い\nあるきはじめた みいちゃんが\n赤い鼻緒の じょじょはいて\nおんもへ出たいと 待っている"
+    },
+    {
+      "id": "jingle-bells-en",
+      "lang": "en",
+      "title": "Jingle Bells",
+      "file": "songs/jingle-bells-en.txt",
+      "bytes": 1766,
+      "sha256": "730007f05f359a7d2afa3f3d6a9254d8e58f27c7db49ebab481916c2690fd3a1",
+      "lyrics": "Dashing through the snow, in a one horse open sleigh,\nO'er the hills we go, laughing all the way;\nBells on bob tail ring, making spirits bright,\nOh what sport to ride and sing a sleighing song tonight.\nJingle bells, jingle bells, jingle all the way;\nOh! what joy it is to ride in a one horse open sleigh."
+    },
+    {
+      "id": "twinkle-twinkle-en",
+      "lang": "en",
+      "title": "Twinkle Twinkle Little Star",
+      "file": "songs/twinkle-twinkle-en.txt",
+      "bytes": 1132,
+      "sha256": "1a35128a909bb6d72866a7f3a7e53cfc1b119ab6fcb567b8779484628fe22bc2",
+      "lyrics": "Twinkle, twinkle, little star,\nHow I wonder what you are!\nUp above the world so high,\nLike a diamond in the sky.\nTwinkle, twinkle, little star,\nHow I wonder what you are!"
+    },
+    {
+      "id": "mary-had-a-little-lamb-en",
+      "lang": "en",
+      "title": "Mary Had a Little Lamb",
+      "file": "songs/mary-had-a-little-lamb-en.txt",
+      "bytes": 1281,
+      "sha256": "e0d84fee5f4b2af10c264214b8b722f1a49d56aec253c593abafef6ac80a015c",
+      "lyrics": "Mary had a little lamb, little lamb, little lamb,\nMary had a little lamb, its fleece was white as snow.\nAnd everywhere that Mary went, Mary went, Mary went,\nEverywhere that Mary went the lamb was sure to go."
     }
   ]
 }

@@ -1,0 +1,18 @@
+# 英語の歌詞を音素の譜にしたもの
+# 1 音符 = 1 音節。記号は ARPA（母音は強勢 0〜2 つき）と | （語の境目）。句読点は書かない
+# Mary Had a Little Lamb（詞: Sarah Josepha Hale, 1830 / 旋律: Lowell Mason の編曲で広まった童謡。どちらもパブリックドメイン）
+# 詞は 1 番と 2 番。旋律はこのプロジェクトで音符に書いたもの。1 音符 = 1 音節
+lang=en
+title=Mary Had a Little Lamb
+key=5
+hold=3
+bpm=120
+
+M.EH1:B3:1 R.IY0.|:A3:1 HH.AE1.D.|:G3:1 AH0.|:A3:1 L.IH1:B3:1 T.AH0.L.|:B3:1 L.AE1.M:B3:1.5 -:R:0.5
+L.IH1:A3:1 T.AH0.L.|:A3:1 L.AE1.M:A3:1.5 -:R:0.5 L.IH1:B3:1 T.AH0.L.|:D4:1 L.AE1.M:D4:1.5 -:R:0.5
+M.EH1:B3:1 R.IY0.|:A3:1 HH.AE1.D.|:G3:1 AH0.|:A3:1 L.IH1:B3:1 T.AH0.L.|:B3:1 L.AE1.M.|:B3:1 IH1.T.S.|:B3:1
+F.L.IY1.S.|:A3:1 W.AA1.Z.|:A3:1 W.AY1.T.|:B3:1 AE1.Z.|:A3:1 S.N.OW1:G3:3 -:R:1
+AH0.N.D.|:B3:0.5 EH1:B3:0.5 V.R.IY0:A3:1 W.EH2.R.|:G3:1 DH.AE1.T.|:A3:1 M.EH1:B3:1 R.IY0.|:B3:1 W.EH1.N.T:B3:1.5 -:R:0.5
+M.EH1:A3:1 R.IY0.|:A3:1 W.EH1.N.T:A3:1.5 -:R:0.5 M.EH1:B3:1 R.IY0.|:D4:1 W.EH1.N.T:D4:1.5 -:R:0.5
+EH1:B3:0.5 V.R.IY0:B3:0.5 W.EH2.R.|:A3:1 DH.AE1.T.|:G3:1 M.EH1:A3:1 R.IY0.|:B3:1 W.EH1.N.T.|:B3:1 DH.AH0.|:B3:1 L.AE1.M.|:B3:1
+W.AA1.Z.|:A3:1 SH.UH1.R.|:A3:1 T.UW1.|:B3:1 G.OW1:G3:3

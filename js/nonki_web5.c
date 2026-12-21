@@ -23,11 +23,13 @@
  *       `_nonki_web5_alloc(len)` → `HEAPU8.set` で書いて渡す。渡したメモリは解放しない）
  *   2. 声ごとに `_nonki_web5_add_voice(model, len, udict, ulen, gain, f0sd)`（戻り値 = 声の番号）
  *   3. `_nonki_web5_select_voice(i)` → `_nonki_web5_synth(text, nbytes)`
+ *   3'. 歌は `_nonki_web5_sing(score, slope, icpt, hold, key)`（score = 曲のテキスト、NUL 終端。値は voices.json の sing）
  *   4. `Module.HEAPF32` は毎回 Module から読み直す（メモリ拡張で detach する）
  *
  * ⚠️ **wasm の checksum を ESP32 の checksum と比べない**（float の丸めが違う）。比べてよいのは
  *    同じターゲット上の 2 構成（wasm vs ネイティブ x86 は |max| 一致 + Σx² 相対差で見る。check_web_v5.sh）。 */
 #include <stdarg.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -45,6 +47,7 @@
 #include "mora_f0.h"
 #include "nonki_console.h"
 #include "en_front.h"
+#include "nk_sing.h"
 
 #ifndef NONKI_ARENA_BYTES
 #error "NONKI_ARENA_BYTES は build.sh が -D で渡す（v5 の firmware は 174080）"
@@ -89,6 +92,9 @@ typedef char nonki_web5_arena_holds_kanji[(NONKI_ARENA_BYTES >= NONKI_KANJI_WORK
 #define W5_ERR_USER    (-17)   /* ユーザー辞書が開けない */
 #define W5_ERR_VOICE   (-18)   /* 声の番号が範囲外 / 声が無い */
 
+#define W5_ERR_SONG    (-19)   /* 曲が読めない / 曲と声の言語が違う */
+
+#define NONKI_WEB_SONG_MAX_S 600   /* 1 曲の長さの上限（秒）。PCM の確保の大きさを 32 bit に収める */
 #define NONKI_WEB_IDS_FRAME_ONLY 3
 
 /* --- 状態 ----------------------------------------------------------------- */
@@ -488,6 +494,103 @@ int nonki_web5_synth(const char *text, int nbytes) {
     int rc = text_to_ids(text, nbytes);
     if (rc != W5_OK) return rc;
     return synth_once(g_ids, g_n_ids);
+}
+
+/* --- 歌 --------------------------------------------------------------------
+ * 曲のテキスト（js/songs/、書式は csrc/nk_sing.h）を、選んだ声で句ごとに合成して 1 曲の PCM に並べる。
+ * 計画（長さ・高さ）と音量の補正は nk_sing.c がやる。頭に 0.5 秒の無音を置く（最初の子音は拍より前に出るため）。
+ * ids（nonki_web5_ids / n_ids）と PCM の統計は文の合成だけのもので、歌の後は 0 */
+EMSCRIPTEN_KEEPALIVE
+int nonki_web5_sing(const char *score, double slope, double icpt, int hold, int key) {
+    static nk_sing_song song;
+    static nk_sing_work work;
+    static nk_sing_hist hist;
+    static int32_t ids[NK_SING_MAX_IDS];
+    const nk_sing_voice base = NK_SING_VOICE_FEMALE2PF;
+    const nk_sing_voice sv = {(float)slope, (float)icpt, hold, 1, 1, key};
+    char err[128] = "";
+
+    msg_clear();
+    g_n_samples = 0; g_arena_used = 0; g_n_ids = 0; g_route = "歌";
+    g_pf_n = 0; g_pf_ok = 0; g_pitch_n = 0; g_pitch_ok = 0;
+    if (!g_ready) { msg_set("nonki_web5_init() が済んでいない"); return W5_ERR_NOINIT; }
+    if (g_cur < 0 || !g_voice[g_cur].used) { msg_set("声が選ばれていない"); return W5_ERR_VOICE; }
+    if (!score) { msg_set("曲が渡されていない"); return W5_ERR_ARG; }
+    const voice_t *v = &g_voice[g_cur];
+    if (nk_sing_parse(score, base.key, &song, err, sizeof err) != 0) { msg_set("曲が読めない: %s", err); return W5_ERR_SONG; }
+    if (nk_sing_check_weights(&song, &v->w) != 0) { msg_set("曲と声の言語が違う"); return W5_ERR_SONG; }
+    if (!(song.total_s > 0.0f && song.total_s <= (float)NONKI_WEB_SONG_MAX_S)) { msg_set("曲が長すぎる（%d 秒まで）", NONKI_WEB_SONG_MAX_S); return W5_ERR_SONG; }
+    nk_sing_adapt_voice(&song, &sv);
+
+    const long lead_in = NONKI_SR / 2;
+    const size_t total = (size_t)((double)song.total_s * NONKI_SR) + NONKI_SR + (size_t)lead_in;
+    if (total > g_pcm_cap) {
+        float *p = (float *)nonki_web5_alloc((int)(total * sizeof(float)));
+        if (!p) { msg_set("PCM バッファ %u sample を確保できない", (unsigned)total); return W5_ERR_OOM; }
+        free(g_pcm);
+        g_pcm = p;
+        g_pcm_cap = total;
+    }
+    memset(g_pcm, 0, total * sizeof(float));
+
+    hist.n = 0;
+    nonki_pcm_set_gain(v->gain);
+    nonki_mora_f0_set_shift(0.0f);
+    for (int k = 0; k < song.n_phrases; ++k) {
+        const char *kana = song.text + song.phrase[k].text_off;
+        int32_t n_ids = 0;
+        const int bad = song.lang == NK_SING_LANG_EN
+            ? nk_sing_phrase_ids(&song, k, ids, NK_SING_MAX_IDS, &n_ids) != 0
+            : nonki_g2p(kana, strlen(kana), ids, NK_SING_MAX_IDS, &n_ids, NULL) != NONKI_G2P_OK;
+        if (bad) { msg_set("歌詞を読めない（%d 句目）", k + 1); return W5_ERR_SONG; }
+        nonki_mora_f0_set_feats(NULL, 0);
+        nonki_mora_f0_set_pitch(NULL, 0);
+        nonki_pcm_reset();
+
+        nonki_arena a;
+        nonki_arena_init(&a, g_arena, NONKI_ARENA_BYTES);
+        nonki_stream st;
+        nk_sing_arm(&work, &song, k, &sv);
+        nonki_status s = nonki_stream_init_sing(&st, &v->w, &a, ids, n_ids, (float)NONKI_S_V, NULL, &work.ctl);
+        if (s != NONKI_OK || work.status != 0) {
+            msg_set("%d 句目を歌えない: %s（計画 %d、%d ids）", k + 1, nonki_strerror(s), work.status, (int)n_ids);
+            return W5_ERR_SYNTH;
+        }
+        if ((int32_t)a.used > g_arena_used) g_arena_used = (int32_t)a.used;
+
+        const size_t cap = (size_t)st.n_frames * NONKI_HOP;
+        int16_t *pcm = (int16_t *)malloc(cap * sizeof(int16_t));
+        if (!pcm) { msg_set("句の PCM %u sample を確保できない", (unsigned)cap); return W5_ERR_OOM; }
+        size_t np = 0;
+        nk_sing_level_begin(&work);
+        for (;;) {
+            int32_t n = 0;
+            s = nonki_stream_pull(&st, g_chunk, &n);
+            if (s != NONKI_OK || n <= 0) break;
+            const size_t m = (size_t)n * NONKI_HOP;
+            if (np + m > cap) { s = NONKI_ERR_SHAPE; break; }
+            for (size_t i = 0; i < m; ++i) pcm[np + i] = nonki_f32_to_i16(g_chunk[i]);
+            np += m;
+            (void)nk_sing_level_feed(&work, &hist, pcm, np, 0);
+        }
+        if (s != NONKI_OK) {
+            free(pcm);
+            msg_set("%d 句目の合成に失敗した: %s", k + 1, nonki_strerror(s));
+            return W5_ERR_SYNTH;
+        }
+        (void)nk_sing_level_feed(&work, &hist, pcm, np, 1);
+        const long at = lround(((double)work.u[0].t0 - (double)work.lead * NONKI_HOP / NONKI_SR) * NONKI_SR) + lead_in;
+        for (size_t i = 0; i < np; ++i) {   /* 前の句の終わりと次の句の頭の子音は重なりうるので足す */
+            const long j = at + (long)i;
+            if (j < 0 || (size_t)j >= total) continue;
+            const float y = g_pcm[j] + (float)pcm[i] / 32768.0f;
+            g_pcm[j] = y > 1.0f ? 1.0f : (y < -1.0f ? -1.0f : y);
+        }
+        free(pcm);
+    }
+    nonki_pcm_reset();
+    g_n_samples = (int32_t)total;
+    return W5_OK;
 }
 
 /* 検査用: ids を直接入れて合成する（`ids` は int32 の配列を指す wasm のポインタ） */
