@@ -133,8 +133,8 @@
       "sha256": "7b5b2388c3a577cf5bd9d153f48d0645ab236ddc908aa58518e5553fd5aeb5b6"
     },
     "assets/user-image-kansai.bin": {
-      "bytes": 507947,
-      "sha256": "6f5e33fd2fdf96f5adb709a4935fe1f9f098f59346edb9ecbe6937b665a35e61"
+      "bytes": 507867,
+      "sha256": "8a0856692fd310d5cddddcf13567355a303a55942229e12d96e217d8e35d7099"
     },
     "assets/user-image-man3.bin": {
       "bytes": 519703,
@@ -145,8 +145,8 @@
       "sha256": "f6a7ee35f9120803ade4cdb1a68d011fccb5922ac460c2bc9c5ecb252c813eba"
     },
     "assets/user-kansai.bin": {
-      "bytes": 507883,
-      "sha256": "e85f3cf37afff07b39ea933fe49c06180b22c4669c67b4bd517becfe83e9765d"
+      "bytes": 507803,
+      "sha256": "a857b470494fe255b96a0b9647dfa7122d05a77541c23a06e5c9caeecabaea27"
     },
     "assets/user-man3.bin": {
       "bytes": 519639,
@@ -546,7 +546,7 @@
     },
     "esp32/firmware.json": {
       "bytes": 27758,
-      "sha256": "f01c41824706dbb71b0952264383dd994b7d07eced91f9d4261ebfe76e02061a"
+      "sha256": "8d14291bbe79fde588de53bdc3248c85aa08ad788308ece3786487d41bd09517"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
@@ -886,11 +886,11 @@
     },
     "js/voices.json": {
       "bytes": 16383,
-      "sha256": "1c2e743a69be5937db96be21aa64d2d15e594e38cac22872e8eb7822cebfe154"
+      "sha256": "3cab799d3e74856e1fad4570bec838d337b9bcfd0d17d9684b3bfc1e17874ffc"
     },
     "release.json": {
       "bytes": 4846,
-      "sha256": "c61d259b7d981caafca7e1f1374b3d4275c2b91f2c6309a57a65a66b52de8cc5"
+      "sha256": "cdc0a28763133688f164291a6e3a513226efd3ea3ef5f235c17402861be4cb4c"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
