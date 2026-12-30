@@ -61,7 +61,7 @@ nonkiTTS v5 — 帰属と注意（js/NOTICE.txt）
    読みの案: kanalizer（VOICEVOX、MIT。https://github.com/VOICEVOX/kanalizer）。見直して直した。
    型（アクセント）の強勢: The CMU Pronouncing Dictionary（Copyright (C) 1993-2015 Carnegie Mellon University、BSD 型。https://github.com/cmusphinx/cmudict 。全文は NOTICE-english.txt）
    品詞・接続・型の値の一部: NAIST-JDIC の項目から写した。ライセンス全文は NOTICE-dictionary.txt。
-   関西弁のユーザー辞書（user-kansai.bin）も MIT ではなく、辞書全体が CC BY-SA 4.0（CEFR-J の語の集合を除く）。関西弁の高低の出典（Wikibooks「京阪式アクセント（基礎）」、CC BY-SA 4.0）は NOTICE-kansai.txt（js/ の中）。
+   関西弁のユーザー辞書（user-kansai.bin）も MIT ではなく、辞書全体が CC BY-SA 4.0（CEFR-J の語の集合を除く）。関西弁の高低の出典（Wikibooks「京阪式アクセント（基礎）」と Wikipedia「近畿方言」「京阪式アクセント」、CC BY-SA 4.0）は NOTICE-kansai.txt（js/ の中）。
 
 7. 歌のデモの曲（js/songs/）
    - ジングルベル: 旋律 James Lord Pierpont（1857、パブリックドメイン）。日本語の歌詞はこのプロジェクトのオリジナル（MIT）

@@ -13,8 +13,8 @@
       "sha256": "d31a44801606c10cb35ecdbecd86194c49c989730867157f383ce713c3a2dd88"
     },
     "NOTICE.md": {
-      "bytes": 10706,
-      "sha256": "94e77258974880d437c8cc8f7845cdc12a7d50614cd9224a4f503bea1f56362d"
+      "bytes": 10767,
+      "sha256": "06dd70f52d014837d516135da0f243f8115ae82e3fa6d87ed4e0c537af613f56"
     },
     "README.en.md": {
       "bytes": 5340,
@@ -133,8 +133,8 @@
       "sha256": "7b5b2388c3a577cf5bd9d153f48d0645ab236ddc908aa58518e5553fd5aeb5b6"
     },
     "assets/user-image-kansai.bin": {
-      "bytes": 489809,
-      "sha256": "0caba691edcabc77ec42e36ead981a579c2a4c9d0cccd7cc1a1d63644d283e2b"
+      "bytes": 507932,
+      "sha256": "c684dfa509411b77942ebaafe3e47b2fd04451b11606eb0e32c45845b3338655"
     },
     "assets/user-image-man3.bin": {
       "bytes": 519703,
@@ -145,8 +145,8 @@
       "sha256": "f6a7ee35f9120803ade4cdb1a68d011fccb5922ac460c2bc9c5ecb252c813eba"
     },
     "assets/user-kansai.bin": {
-      "bytes": 489745,
-      "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
+      "bytes": 507868,
+      "sha256": "17d4856b8f9eb2b057ecf3dea0b88aac407b1c426d6b71542440ecbec42277ce"
     },
     "assets/user-man3.bin": {
       "bytes": 519639,
@@ -546,7 +546,7 @@
     },
     "esp32/firmware.json": {
       "bytes": 27758,
-      "sha256": "05578e14cd18edc57577c8a79d417c2c0c3d15208c274fe1fc6a3623c001b5bd"
+      "sha256": "fd96d182c861165184b5854b3732f2b7f361b7ab0482e3a2c00f65d97b2b6cf7"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
@@ -789,16 +789,16 @@
       "sha256": "48fa1b447fc639da7d1b64d5f6eeba708cefc4711398cb5ebbdf1455bad74ce8"
     },
     "js/NOTICE-kansai.txt": {
-      "bytes": 3977,
-      "sha256": "1d395f97c57350478ad9e8e5060a4882353f4080433574af747b5e17ce7db447"
+      "bytes": 5041,
+      "sha256": "d367c1d79c2fb57d0a5c50ea17fc2960478bb1bd95408ee60eb49068cd8bec98"
     },
     "js/NOTICE-openjtalk.txt": {
       "bytes": 2808,
       "sha256": "14f380a0db8dce139fdcfb731d21e993a31a00b68907515d1c54a5f356241343"
     },
     "js/NOTICE.txt": {
-      "bytes": 9215,
-      "sha256": "9670f9eb3728adee66438f349c5e849c97da6c15e57c81504fc7d035562c23e1"
+      "bytes": 9276,
+      "sha256": "506f007d9029b30d5896c1febd69e61f72e3dc1fb0d6b1c2e4401869080c56e8"
     },
     "js/README.md": {
       "bytes": 3756,
@@ -837,8 +837,8 @@
       "sha256": "d9341eab2fda6d61226c2b746dc71b353039d7b3a2cb50aca0bd247a732ffeee"
     },
     "js/index.html": {
-      "bytes": 26132,
-      "sha256": "b0b0290e543ae665a1d427a62e74d95889f0fa3751d8fc99ebbf3805038f1e90"
+      "bytes": 26821,
+      "sha256": "2f11ad90906139138badcf7070ab189daa6d17a948a0611fd1cdc5ffe3588cf0"
     },
     "js/main.js": {
       "bytes": 16769,
@@ -886,11 +886,11 @@
     },
     "js/voices.json": {
       "bytes": 16383,
-      "sha256": "6878ce396e570d5789179ca2cd4148c37831fdc80957d9e7fde953a3c1cb6ba2"
+      "sha256": "d8d1a4837181411343188a187e6fb57fcdb43d5f017d6a4763b84e8ddcc76f9b"
     },
     "release.json": {
       "bytes": 4846,
-      "sha256": "ecbe430c453fabc3ad3f82c597811addcede913c902b97df3646b46517526a4a"
+      "sha256": "5839e43847ee7644a1d92c25369126692d2e4d8c52db93c9315917cd2f048959"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
