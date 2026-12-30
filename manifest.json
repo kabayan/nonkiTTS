@@ -13,16 +13,16 @@
       "sha256": "d31a44801606c10cb35ecdbecd86194c49c989730867157f383ce713c3a2dd88"
     },
     "NOTICE.md": {
-      "bytes": 9389,
-      "sha256": "39344f8ebc528382b6649b79dec3e9e2d774261b84823005763813960960ba8f"
+      "bytes": 10692,
+      "sha256": "a9e36661d066cb80a4d3c54a4fc895d905945f22f79a39bdc63fb0f6ec4a10ee"
     },
     "README.en.md": {
-      "bytes": 5134,
-      "sha256": "75ce76b372d23320529b220684267bff6460be75bfa3ce1a639a7e358f835312"
+      "bytes": 5404,
+      "sha256": "bcbe519de597bcc89a375833381ab62d5fac85d33f61243b51ab3ccaf15f21bb"
     },
     "README.md": {
-      "bytes": 4391,
-      "sha256": "36e3396c31e30c2fcf2f0b8dc48da890923bbcc9cd27b5c4723d2e62d018e868"
+      "bytes": 4677,
+      "sha256": "13297b18c6078d9a97f53a2174a715512232120af67c952a4d6ca3f46b5034a4"
     },
     "assets/dict.bin": {
       "bytes": 3013752,
@@ -565,8 +565,8 @@
       "sha256": "e8299fbf140d62d2389ae6c21d68e1520d7bd5eb63893d46e4ae07abfa1064f5"
     },
     "esp32/index.html": {
-      "bytes": 4716,
-      "sha256": "aff19ef3b76a2491a40d74d644e792ffd73b399eeb173f34346e4462724a0e1b"
+      "bytes": 4859,
+      "sha256": "1563357e4f165fda055ec80b4e3ec62984b0e3719944900a17eb84b48da751eb"
     },
     "esp32/install-core.js": {
       "bytes": 2797,
@@ -789,16 +789,16 @@
       "sha256": "48fa1b447fc639da7d1b64d5f6eeba708cefc4711398cb5ebbdf1455bad74ce8"
     },
     "js/NOTICE-kansai.txt": {
-      "bytes": 2779,
-      "sha256": "f3c1225ea9bc368f19cfa87bdbe8914ee09c36250a1753dbd60d77b8b5ae9e14"
+      "bytes": 5627,
+      "sha256": "c8138341404d5123062e7c8e751b586788b06235375bd010754c1976bf244118"
     },
     "js/NOTICE-openjtalk.txt": {
       "bytes": 2808,
       "sha256": "14f380a0db8dce139fdcfb731d21e993a31a00b68907515d1c54a5f356241343"
     },
     "js/NOTICE.txt": {
-      "bytes": 7898,
-      "sha256": "c5393f61c366b3ed665b8f3da90336a5576da26bc12f1e22a72c9b4f140663be"
+      "bytes": 9201,
+      "sha256": "a324eb1ad58f4ba43c6c2ffb7bedc2b8287db5427fbb50c2eb77be088916ab16"
     },
     "js/README.md": {
       "bytes": 3756,
@@ -837,8 +837,8 @@
       "sha256": "d9341eab2fda6d61226c2b746dc71b353039d7b3a2cb50aca0bd247a732ffeee"
     },
     "js/index.html": {
-      "bytes": 25107,
-      "sha256": "1cf65473b56c78ce154e18672149e1ac61874ae85f81d3b09898f070b41b6079"
+      "bytes": 25971,
+      "sha256": "6fbb97857ea8d029eff8df67153fe7111046cb2a4ccd0a48758cc5ea332ceae5"
     },
     "js/main.js": {
       "bytes": 16769,

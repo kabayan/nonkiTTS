@@ -1,15 +1,38 @@
 # 関西弁ユーザー辞書
 
-`assets/user-kansai.bin`（端末用の `assets/user-image-kansai.bin` も中身は同じ）は日本語の声で共用する関西弁のユーザー辞書です。元の辞書の表記と拍の高低から自動で作った表に、人が直した行を追加して収録しています。辞書全体を CC BY-SA 3.0 で提供します。
-https://creativecommons.org/licenses/by-sa/3.0/
+`assets/user-kansai.bin`（端末用の `assets/user-image-kansai.bin` も中身は同じ）は日本語の声で共用する関西弁のユーザー辞書です。標準語の語表と英単語の語表に、関西弁の元の辞書の表記と拍の高低から自動で作った表と、人が直した行を重ねて収録しています。辞書全体を CC BY-SA 4.0 で提供します（CEFR-J の語の集合を除く。「標準語の語表と英単語の語表の出典」の項）。
+https://creativecommons.org/licenses/by-sa/4.0/
 
-元の辞書は [nullponull/kansai-accent-dictionary](https://github.com/nullponull/kansai-accent-dictionary)（入力版 `c65ec8f30b56f6fa0ee808e98a96254ef0fcef39`）です。元の辞書には以下の資料が使われています。
+## 関西弁の元の辞書の出典
+
+関西弁の元の辞書は [nullponull/kansai-accent-dictionary](https://github.com/nullponull/kansai-accent-dictionary)（入力版 `c65ec8f30b56f6fa0ee808e98a96254ef0fcef39`）です。元の辞書には以下の資料が使われています。
 
 - 近畿日本語アクセント辞典、尾水坂本氏。https://sites.google.com/view/omizansakamoto/documents/teishouzan
 - Wikibooks 京阪式アクセント（基礎）、Wikibooks の投稿者、CC BY-SA 3.0。https://ja.wikibooks.org/wiki/京阪式アクセント（基礎）
 - 甲種日本語アクセント辞典、せきゆう氏。https://sekiyu-oh.com/accent/
 
-本辞書の元は研究・学習目的で作成されたものです。商用利用の際は各データソースのライセンスを確認してください。
+関西弁の元の辞書は研究・学習目的で作成されたものです。商用利用の際は各データソースのライセンスを確認してください。
+
+## 標準語の語表と英単語の語表の出典
+
+標準語のユーザー辞書と同じです。
+
+```text
+英単語の語の集合: CEFR-J Wordlist Version 1.5。この語の集合には、CC BY-SA 4.0 ではなく、次の元の条件が適用される。
+  条件: 研究・商用とも無償で使える。データセットを適切に引用すること。著作権は東京外国語大学 投野由紀夫研究室にある。
+  原文: "CEFR-J vocabulary and grammar profile datasets can be used for research and commercial purposes with no charge, provided that you cite the dataset properly. The copyright belongs to Tono Laboratory at TUFS (Tokyo University of Foreign Studies). Neither CEFR-J nor Open Language Profiles is responsible or liable for any inaccuracies in the dataset or any damage resulting from using the dataset."
+  引用: The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from http://www.cefr-j.org/download.html on 1/20/2020.
+  入手元: https://github.com/openlanguageprofiles/olp-en-cefrj（上の原文と引用もここの表記）。英単語の見出しだけを使い、CEFR-J の級は辞書に入れていない。
+誤読を直す行の一部は、JSUT コーパス（basic5000）の読みのラベル jsut-label と端末の読みを比べ、違った語から作った（約 170 行）。
+ほかの行の一部も、選ぶときと確かめるときに jsut-label を使った。コーパスの音声・ラベルのファイル・文の全文は、この辞書に含まない。
+  JSUT（東京大学 猿渡研究室。Ryosuke Sonobe, Shinnosuke Takamichi, Hiroshi Saruwatari）https://sites.google.com/site/shinnosuketakamichi/publication/jsut
+  jsut-label（Tomoki Koriyama, Shinnosuke Takamichi）https://github.com/sarulab-speech/jsut-label
+  basic5000 の文の条件（jsut-label の LICENCE.txt による）: Wikipedia 日本語版 CC BY-SA 3.0、TANAKA corpus CC BY 2.0、JSUT CC BY-SA 4.0
+語を選ぶときに読みを試した文: Wikinews 日本語版、RealPersonaChat（https://github.com/nu-dialogue/real-persona-chat 、CC BY-SA 4.0）。文はこの辞書に含まない。
+読みの案: kanalizer（VOICEVOX、MIT。https://github.com/VOICEVOX/kanalizer）。見直して直した。
+型（アクセント）の強勢: The CMU Pronouncing Dictionary（Copyright (C) 1993-2015 Carnegie Mellon University、BSD 型。https://github.com/cmusphinx/cmudict 。全文は NOTICE-english.txt）
+品詞・接続・型の値の一部: NAIST-JDIC の項目から写した。ライセンス全文は NOTICE-dictionary.txt。
+```
 
 ## 元の辞書の BSD 3-Clause 表示
 
