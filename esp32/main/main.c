@@ -1236,7 +1236,7 @@ static bool speak_kanji(const nonki_weights *w, const char *text, size_t nbytes,
     int pf_ok = 0, pitch_ok = 0;
     if (use_pf) (void)nonki_mora_f0_vocab(w, &pf_vocab);
     g_pf_n = 0; g_pitch_n = 0;
-    const int use_pitch = g_pitch != NULL && g_udict_ok;   /* DLS-642: 高低はユーザー辞書の行にしか無い */
+    const int use_pitch = g_pitch != NULL;   /* DLS-642: 高低はユーザー辞書の行だけ。DLS-719: 短い間の印は辞書に関係なく付く */
     nonki_kanji_status ks = nonki_kanji_to_ids_pfp(&g_dict, g_udict_ok ? &g_udict : NULL, text, nbytes,
                                            g_arena, NONKI_ARENA_BYTES,
                                            g_ids, NONKI_G2P_IDS_CAP,
@@ -1256,8 +1256,8 @@ static bool speak_kanji(const nonki_weights *w, const char *text, size_t nbytes,
         for (int32_t i = 0; i < n_ids * NONKI_PF_NCOL; ++i) { h ^= g_pf[i]; h *= 16777619u; }
         ESP_LOGI(TAG, "文の情報の列: %s / FNV-1a 0x%08x", pf_ok ? "付いた" : "モーラの数が合わず全部 0", (unsigned)h);
     }
+    if (use_pitch) g_pitch_n = n_ids;             /* DLS-719: 短い間の印があるので、高低を当てた語が無くても渡す */
     if (use_pitch && pitch_ok > 0) {
-        g_pitch_n = n_ids;
         uint32_t h = 2166136261u;                 /* 列の FNV-1a（ホストの bake_ids_tool --pitch の列と突き合わせる） */
         for (int32_t i = 0; i < n_ids; ++i) { h ^= g_pitch[i]; h *= 16777619u; }
         ESP_LOGI(TAG, "拍の高低: %d 語に当てる / FNV-1a 0x%08x", pitch_ok, (unsigned)h);

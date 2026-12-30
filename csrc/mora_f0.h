@@ -107,7 +107,17 @@ void nonki_mora_f0_set_feats(const uint8_t *pf, int n_ids);
  *   無声の印は予測のまま。置き換えは予測の直後で、歌の入口（ovr）・集計・声の高さのずらしより前。
  * 1〜3 の拍が 1 つも無ければ何もしない（= 渡さないときと bit 一致）。prepare が使ったら外れる。n_ids が prepare の ids の数と
  * 違えば prepare が NONKI_ERR_SHAPE で止まる。作業領域は取らない（arena の見積もりは変わらない）。 */
-enum { NONKI_PITCH_KEEP = 0, NONKI_PITCH_L = 1, NONKI_PITCH_H = 2, NONKI_PITCH_FALL = 3 };
+enum { NONKI_PITCH_KEEP = 0, NONKI_PITCH_L = 1, NONKI_PITCH_H = 2, NONKI_PITCH_FALL = 3,
+/* DLS-719: 拍でなく、文の途中の間の記号 `_`（直前の音素の後ろの 0 に続く 0）の位置に置く印。
+ *   4 短い間（読点・中黒）: 間の長さ（直前の 0 と合わせた 2 記号ぶん）を NONKI_PAUSE_SHORT_FR フレームまでにする。
+ *   5 つなぐ間（1 句にまとめた中黒）: 4 と同じ長さで、高さの予測器にはこの記号を見せない（間の手前で高さが落ちないように）。 */
+       NONKI_PITCH_PAUSE = 4, NONKI_PITCH_PAUSE_JOIN = 5 };
+#ifndef NONKI_PAUSE_SHORT_FR
+#define NONKI_PAUSE_SHORT_FR 9        /* 9 x 256 / 22050 = 104 ms */
+#endif
+/* 次の prepare に渡してある列の印 4・5 に従って d_hat を縮める（長さの予測の直後、prepare の前に呼ぶ）。-> 減ったフレームの数。
+ * 列が無い・ids の数が違う・印が無いときは何もしない（= 今と bit 一致）。予測が元から短ければそのまま。 */
+int32_t nonki_mora_short_pauses(const int32_t *ids, int32_t n_ids, int32_t *d_hat);
 void nonki_mora_f0_set_pitch(const uint8_t *code, int n_ids);
 /* 上の当て方そのもの（prepare が呼ぶ。試験から直接呼べるよう公開） */
 void nonki_mora_pitch_apply(nonki_mora_f0 *mf, const nonki_mora *mo, int M, const uint8_t *code, int n_ids);

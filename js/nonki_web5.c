@@ -373,14 +373,14 @@ static int text_to_ids(const char *text, int nbytes) {
                                  g_arena, NONKI_ARENA_BYTES,
                                  g_ids, NONKI_WEB_IDS_CAP, &n_ids, &n_tok, kj_opts,
                                  use_pf ? &pf_vocab : NULL, use_pf ? g_pf : NULL, &pf_ok,
-                                 v->ud_ok ? g_pitch : NULL, &pitch_ok);
+                                 g_pitch, &pitch_ok);
         if (ks != NONKI_KANJI_OK) {
             msg_set("漢字 G2P 失敗: %s", nonki_kanji_strerror(ks));
             return W5_ERR_KANJI;
         }
         if (use_pf) { g_pf_n = n_ids; g_pf_ok = pf_ok; }
         g_pitch_ok = pitch_ok;
-        if (pitch_ok > 0) g_pitch_n = n_ids;   /* DLS-642: 高低を当てた語があるときだけ渡す */
+        g_pitch_n = n_ids;   /* DLS-719: 短い間の印があるので、高低を当てた語が無くても渡す（印も高低も無ければ音は変わらない） */
     } else {
         if (why == NONKI_G2P_ERR_UTF8) {
             msg_set("不正な UTF-8（%d バイト目）。UTF-8 しか受けない", (int)err_byte);

@@ -1686,6 +1686,7 @@ static nonki_status stream_init_body(nonki_stream *st, const nonki_weights *w,
         st->d_hat[i] = (int32_t)v;
         T += st->d_hat[i];
     }
+    if (!sing) T -= nonki_mora_short_pauses(ids, n_ids, st->d_hat);   /* DLS-719: 読点・中黒の短い間 */
     if (sing) {   /* 歌の入口（DLS-580）: 長さの予測の直後。plan_cb が d_hat を書き換え、d があれば置き換える。どちらも 1 未満は 1 に直して T を取り直す */
         if (sing->plan_cb) {
             sing->plan_cb(sing->plan_ctx, ids, n_ids, st->d_hat);

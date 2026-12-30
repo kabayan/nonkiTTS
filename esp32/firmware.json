@@ -1,5 +1,5 @@
 {
-  "version": "v5-20261222-01",
+  "version": "v5-20261230-01",
   "chip": "ESP32-S3",
   "flashBytes": 8388608,
   "deviceName": "nonkitts-v5",
@@ -26,8 +26,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -81,8 +81,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -136,8 +136,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -191,8 +191,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -246,8 +246,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -301,8 +301,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -356,8 +356,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -411,8 +411,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -466,8 +466,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -521,8 +521,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -562,8 +562,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -603,8 +603,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -644,8 +644,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -685,8 +685,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -726,8 +726,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -767,8 +767,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,
@@ -808,8 +808,8 @@
           "address": 65536,
           "label": "ファームウェア",
           "file": "firmware/app/nonkitts_m5.bin",
-          "bytes": 1204832,
-          "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+          "bytes": 1212912,
+          "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
         },
         {
           "address": 1900544,

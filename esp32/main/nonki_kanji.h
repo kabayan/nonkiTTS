@@ -171,9 +171,16 @@ size_t nonki_kanji_vitbytes(size_t arena_n);
  * ホストの写し: src/nonkitts/digit_comma.py（同じ規則。変えるときは両方）。 */
 size_t nonki_kanji_strip_digit_commas(char *s);
 
+/* 端末の切り方で解析する（ids を作る経路と bake_ids_tool の --seg が使う）。拗音の直前と ・ の前後で未知語を扱う旗を付ける。
+ * 未知語を ・ で切ると形態素が増えるので、NONKI_KANJI_MAX_INPUT_TOK を超えた文だけは ・ で切らずに解析し直す（DLS-717）。
+ * src は key にする前の文（・ の有無を、解析の前に見る。arena の上にあってよい）。戻り値は jdict_analyze_ex2 と同じ。 */
+int nonki_kanji_analyze(const jdict_t *d, const jdict_t *user, const uint8_t *src, size_t src_n, const uint8_t *key, size_t key_n,
+                        void *arena, size_t arena_n, jdict_token_t *out, int max_out);
+
 /* 記号を読みのある語に替えて dst に書き、長さを返す（辞書経路が桁区切りのカンマの後・text2mecab の前に呼ぶ）。
  * dst に入らなければ (size_t)-1（1 B の記号が最大 12 B になる）。src と dst は重ねない。src は NUL 終端。
  * 式（数と演算子だけの並びに = + × ÷ * がある）の - → 引く、/ → ÷、* → ×。負の数の - → マイナス。1 つだけの = → イコール、# → シャープ。
+ * 分数の 1/2 → 2分の1、24/365 → 24時間365日（分子 < 分母、約分できない、分母が 10 以下か 32 以上。DLS-687）。
  * 電話番号・郵便番号・日付・範囲（090-1234-5678、100-0001、2026-12-18、12/18、3-4人、10時-12時）と USB-C はそのまま。
  * ホストの写し: src/nonkitts/symbol_reading.py（規則の全文と例もそこ。変えるときは両方）。 */
 size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src);
@@ -228,6 +235,8 @@ nonki_kanji_status nonki_kanji_to_ids_pf(const jdict_t *d, const jdict_t *user,
  * pitch = 置き場 [ids_cap]（NULL なら `_pf` と同じ）。arena の外に置くこと。合成の前に `nonki_mora_f0_set_pitch` に渡す。
  * *pitch_ok = 高低を当てた語の数（> 0）/ 0 高低を持つ語が無い（列は全部 0）/ -1 高低を持つ語はあったが 1 語も当てられず全部 0
  * （語のモーラの数の合計が ids のモーラの数と合わない、語の高低の拍の数が語のモーラの数と違う、置き場が足りない）。
+ * DLS-719: 読点・中黒の間の位置には NONKI_PITCH_PAUSE（つないだ中黒は _JOIN）を置く。*pitch_ok とは関係なく付くので、
+ * 呼び出し側は *pitch_ok が 0・-1 でも pitch を合成に渡す（印も高低も無い列は渡しても音が変わらない）。ユーザー辞書が無くても付く。
  * 拍の数の違う語・置き場に入らない語だけは高低なし（予測のまま）にして、他の語には当てる。pf と pitch は互いに独立（片方だけでもよい）。 */
 #define NONKI_KANJI_PITCH_POOL 256   /* 1 文で高低を持つ語の拍の合計の上限（超えた語は高低なし = 予測のまま、*pitch_ok = -1） */
 nonki_kanji_status nonki_kanji_to_ids_pfp(const jdict_t *d, const jdict_t *user,

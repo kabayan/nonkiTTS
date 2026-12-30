@@ -185,24 +185,24 @@
       "sha256": "580aa8e2d1f68ce4d1bcf41084a0427200ed6dd4f719c2407002439374c6ff34"
     },
     "csrc/g2p.c": {
-      "bytes": 17761,
-      "sha256": "9b980e8a794c5f54380cd37e86a98279de9776a1ba0609d59829941d0bda1ea1"
+      "bytes": 18788,
+      "sha256": "4e3580519b84b133dc8b5dec3e8340cc82082668ff208a143d763beb0bb8649e"
     },
     "csrc/g2p.h": {
-      "bytes": 10375,
-      "sha256": "710464fda5336bbb260177ab609b452f415840c9fbaf78f2f020e4fe6bd3219a"
+      "bytes": 10534,
+      "sha256": "28ca5bd9503e1b81c38e3fdd325e0b64e791f6bfadb115cc3bf5b4fc0f5c704c"
     },
     "csrc/g2p_table.h": {
       "bytes": 13808,
       "sha256": "ef6426b5947d5349cc8977b36766decf27b7dde5bc78a99f4731bf7fb1d0ffab"
     },
     "csrc/jdict.c": {
-      "bytes": 75476,
-      "sha256": "d426027fc7c80a77d05a097ca889d4da95b8927ff5bae9ef49ebf661a9b20b2f"
+      "bytes": 75862,
+      "sha256": "72985f81e661f44ca26a9668d6acff83b5eea06de0e2b4451d28ad4d93864a69"
     },
     "csrc/jdict.h": {
-      "bytes": 16245,
-      "sha256": "18d5f621eef50edb9b55c5e3f613745fd0d9d2cbc99cd770ed4d259073ff63f0"
+      "bytes": 16557,
+      "sha256": "62e67f55728544065923bfa8bc6fa10a910de703f97b0b2c7c3b40e3d7da7da9"
     },
     "csrc/label_ids.c": {
       "bytes": 14628,
@@ -221,12 +221,12 @@
       "sha256": "d753c5c27717887046b20941cc62fa9bd8800d4a08829912ffeb0643110746af"
     },
     "csrc/mora_f0.c": {
-      "bytes": 18749,
-      "sha256": "efe4e9cb85f2d72ef892ec7626ea46ae4c08ec9e232235a6396bea7d6a5adda4"
+      "bytes": 20895,
+      "sha256": "fb41c4754f2b98e4c7991f32153c7b43fb8025febded690db88b60de4eb27142"
     },
     "csrc/mora_f0.h": {
-      "bytes": 10933,
-      "sha256": "7094ebba46ccc159ffeefd2a0441bbc473eb00b12e4d757aa66d18c4f6995afb"
+      "bytes": 11979,
+      "sha256": "74d57c8b9ff175c16aca4cbaa3cdc19218e7915c588b68758c6d784a9f315841"
     },
     "csrc/mora_table.h": {
       "bytes": 2602,
@@ -253,8 +253,8 @@
       "sha256": "85ed39cc21007e8511630703d4caf476d0124cf21cb1223c338ed9c47b56748b"
     },
     "csrc/nonkitts.c": {
-      "bytes": 65219,
-      "sha256": "8a46152338913c71eecf9d9b3b292148feaabc7eeb8596b3bef51838caa8c128"
+      "bytes": 65327,
+      "sha256": "9b017beb8acd7df38d1c932262298523560cb2d9e245e44be388a0d9205fa4a7"
     },
     "csrc/nonkitts.h": {
       "bytes": 12709,
@@ -273,8 +273,8 @@
       "sha256": "67db07059a51cb56509cfa8030111dfdc15c840e06dc07275103cd5ee10e00ce"
     },
     "csrc/nonkitts_stream.c": {
-      "bytes": 143292,
-      "sha256": "1787ee1c044353f73748ca27d19fc77fb97b0f59ae438c62be7be18c680c76ee"
+      "bytes": 143405,
+      "sha256": "4c2b84eab17434355f4d480e3299e70402622759abf858c13fe2311d0528e2cb"
     },
     "csrc/nonkitts_stream.h": {
       "bytes": 26843,
@@ -538,15 +538,15 @@
     },
     "esp32/firmware.json": {
       "bytes": 27750,
-      "sha256": "0a25c1c4185d83670434072a92a4032520e86e374e9298d69af51580b9c4955d"
+      "sha256": "af12d52b06f75e34b459a68664cdb13bdbfbe65d720daf15fbd18bf6feb960cf"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
       "sha256": "64adcc2d753044b4212e6003fc76dbcffedf2488c8dac114b2d07d8049da52d2"
     },
     "esp32/firmware/app/nonkitts_m5.bin": {
-      "bytes": 1204832,
-      "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+      "bytes": 1212912,
+      "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
     },
     "esp32/firmware/app/partition-table.bin": {
       "bytes": 3072,
@@ -641,8 +641,8 @@
       "sha256": "afed237b51e7f0fe1df90bfd82186b89409ba3ea4319ee317fb9594a5001a5f4"
     },
     "esp32/main/main.c": {
-      "bytes": 118132,
-      "sha256": "35f6b81d709a205f04a384e3ad9979f2dc5a3ceb7e8fc3c700f241e6967eca96"
+      "bytes": 118280,
+      "sha256": "8313390fee7623ad22f1cf69ed4e27bbe24a68b35bba5e4bb66a09bc4a359ef2"
     },
     "esp32/main/nonki_audio.h": {
       "bytes": 4820,
@@ -709,12 +709,12 @@
       "sha256": "2939ee00222c38bcf2df0fd56fa766ecb05905becda663ff51e3fd34d1b7b3a3"
     },
     "esp32/main/nonki_kanji.c": {
-      "bytes": 46737,
-      "sha256": "4940f3c9407234d76cd767a3356f249624c8576abfc96e1d6aa579cc4add7861"
+      "bytes": 69353,
+      "sha256": "d540105cd5d3adf1fc446ee02a83d1f1f81fdfd41f4f89f2441606c6919634e1"
     },
     "esp32/main/nonki_kanji.h": {
-      "bytes": 17592,
-      "sha256": "8d4b0d06a2cb4f15c173ef04e137bcab29f6e3e66d0b38c60684486b10924ad0"
+      "bytes": 18799,
+      "sha256": "b1f44fe03cccd4762c7bbb4cd8eaea3123e89599c3c62c7b60eeb758ceb8eb43"
     },
     "esp32/main/nonki_model.c": {
       "bytes": 2324,
@@ -837,16 +837,16 @@
       "sha256": "eb2d073b8460dfd04b4ea0acfb26bbb0ea23aec0ad1777fe72f494c5d3a1d78e"
     },
     "js/nonki_web5.c": {
-      "bytes": 34570,
-      "sha256": "66cc5ba8c327eb00afa986d275b7cb14b7e91f294f30b2f1af09a8c30bd0ab8c"
+      "bytes": 34615,
+      "sha256": "548f724ce160ee7457b353fe6540388fb115bf0669ee404ca94b8e1f57eb79fc"
     },
     "js/nonki_web5.mjs": {
       "bytes": 13368,
       "sha256": "caeea1ebfefd7820aada77a2d51ac373771b84687b62b2fb0a33564001cf979f"
     },
     "js/nonki_web5.wasm": {
-      "bytes": 283455,
-      "sha256": "d9075428523e2f2e839ae918abe5549c66ad2e37a245e0a364ff56ea1a20b271"
+      "bytes": 292050,
+      "sha256": "b93fe408f72c3d2dcb84c34a76bc723f79c53c044970493cfe70474379163857"
     },
     "js/songs/donguri-korokoro.txt": {
       "bytes": 1336,
@@ -882,7 +882,7 @@
     },
     "release.json": {
       "bytes": 4711,
-      "sha256": "5e6d3816259fbe9d359ad0a0753e0a3ad758323f47be1a3661c3a742d5285883"
+      "sha256": "1c3627802de6d02915de26b45c9af526fd49dda66bcc8a7cf5b04165503256de"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
@@ -890,7 +890,7 @@
     },
     "scripts/catalog.py": {
       "bytes": 8512,
-      "sha256": "e736d572305cfc758768f837753403ab8e6c6de104f64c14fd4de09676a7ec96"
+      "sha256": "73bbc690b1e681a9c6024341b9d75bfca260e2690626da590e08318325cef32f"
     },
     "scripts/distribution.py": {
       "bytes": 4888,

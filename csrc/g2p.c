@@ -268,6 +268,22 @@ static int has_mark(const unsigned char *t, size_t n) {
     return 0;
 }
 
+/* 行に、かな中間表現には決して出ない字（漢字・々・カタカナ・英数字。全角も）があるか。
+ * あれば普通の文で、`[ ] # _ ^ $ °` も普通の約物として読む（`#7119に電話` `[重要]お知らせ`。DLS-711）。 */
+static int has_text_char(const unsigned char *t, size_t n) {
+    size_t i;
+    for (i = 0; i < n; ) {
+        uint32_t c = 0;
+        const int l = utf8_decode(t, n, i, &c);
+        if (l <= 0) return 0;                    /* validate() を通った行では起きない */
+        if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+            || c == 0x3005u || (c >= 0x30a1u && c <= 0x30fau) || (c >= 0x3400u && c <= 0x9fffu) || (c >= 0xf900u && c <= 0xfaffu)
+            || (c >= 0xff10u && c <= 0xff19u) || (c >= 0xff21u && c <= 0xff3au) || (c >= 0xff41u && c <= 0xff5au)) return 1;
+        i += (size_t)l;
+    }
+    return 0;
+}
+
 /* --- 公開 API ------------------------------------------------------------- */
 
 int32_t nonki_g2p_capacity(size_t nbytes) {
@@ -402,8 +418,8 @@ nonki_g2p_route nonki_g2p_classify(const char *text, size_t nbytes,
     if (vs == NONKI_G2P_OK) return NONKI_G2P_ROUTE_KANA;
     /* ⚠️ 不正な UTF-8 は辞書経路にも回さない（MeCab の文字種判定が化けるだけ） */
     if (vs != NONKI_G2P_ERR_UNKNOWN) return NONKI_G2P_ROUTE_REJECT;
-    /* ⚠️ マークが混じったまま辞書経路に回すと**それらしい音が出てしまう** */
-    return has_mark(t, nbytes) ? NONKI_G2P_ROUTE_REJECT : NONKI_G2P_ROUTE_DICT;
+    /* ⚠️ かなとマークだけの行を辞書経路に回すと**それらしい音が出てしまう**（書き損じ）。漢字や数字があれば普通の文 */
+    return has_mark(t, nbytes) && !has_text_char(t, nbytes) ? NONKI_G2P_ROUTE_REJECT : NONKI_G2P_ROUTE_DICT;
 }
 
 const char *nonki_g2p_route_name(nonki_g2p_route r) {

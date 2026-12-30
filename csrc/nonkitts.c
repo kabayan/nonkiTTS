@@ -1107,6 +1107,7 @@ nonki_status nonki_synthesize_dbf(const nonki_weights *w, nonki_arena *a,
         out->d_hat[i] = (int32_t)v;
         T += out->d_hat[i];
     }
+    if (!d_fixed) T -= nonki_mora_short_pauses(ids, n_ids, out->d_hat);   /* DLS-719: 逐次版と同じ */
     out->n_frames = T;
     out->n_samples = T * NONKI_HOP;
 

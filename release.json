@@ -1,5 +1,5 @@
 {
-  "version": "v5-20261222-01",
+  "version": "v5-20261230-01",
   "engine": "nonkiTTS v5 / pf / decoder head 256",
   "voices": [
     {
@@ -149,9 +149,9 @@
       "userDictionary": "0x5f0000"
     }
   },
-  "wasmSha256": "d9075428523e2f2e839ae918abe5549c66ad2e37a245e0a364ff56ea1a20b271",
+  "wasmSha256": "b93fe408f72c3d2dcb84c34a76bc723f79c53c044970493cfe70474379163857",
   "firmware": {
-    "bytes": 1204832,
-    "sha256": "5e8d226a51514a0a75a141acf350ffe67fa72e2b7c778c18f81610d339020997"
+    "bytes": 1212912,
+    "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
   }
 }

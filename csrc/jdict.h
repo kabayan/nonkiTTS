@@ -251,6 +251,9 @@ int jdict_analyze_ex(const jdict_t *d, const jdict_t *user, const uint8_t *key, 
  * ⚠️ っ・ッ・ー・ヵ・ヶ は対象外。flags=0 は jdict_analyze_ex と同じノード列。
  * 制約つきで解析に失敗した場合は、flags=0 で解析し直す。 */
 #define JDICT_ANALYZE_NO_SPLIT_BEFORE_SMALL_KANA (1u)
+/* 未知語が ・（U+30FB）をまたがない（DLS-717）。文字の分類では ・ もカタカナなので、付けないと
+ * 「オジー・オズボーン」の「ー・オズボーン」が 1 つの未知語になり、名前の区切りが消える。 */
+#define JDICT_ANALYZE_SPLIT_NAKAGURO (2u)
 int jdict_analyze_ex2(const jdict_t *d, const jdict_t *user, const uint8_t *key, size_t key_n,
                    void *arena, size_t arena_n, jdict_token_t *out, int max_out, uint32_t flags);
 

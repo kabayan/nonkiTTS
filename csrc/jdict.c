@@ -1269,6 +1269,7 @@ static int analyze_impl(const jdict_t *d, const jdict_t *user,
             int known = (flags & JDICT_ANALYZE_NO_SPLIT_BEFORE_SMALL_KANA) ? surviving : nh + nhu;
             if (known == 0 || ci_invoke(v0)) {
                 uint32_t cat = ci_default(v0);
+                int nakaguro = (flags & JDICT_ANALYZE_SPLIT_NAKAGURO) != 0;
                 /* group: 同カテゴリの連なり */
                 if (ci_group(v0)) {
                     size_t p2 = i + sb;
@@ -1276,6 +1277,7 @@ static int analyze_impl(const jdict_t *d, const jdict_t *user,
                     while (p2 < key_n && nch < MAX_GROUPING) {
                         uint32_t sb2 = 0;
                         uint32_t cpx = key_codepoint(d, key, p2, &sb2);
+                        if (nakaguro && (cp0 == 0x30FB || cpx == 0x30FB)) break;
                         if (!(ci_type(char_raw(d, cpx)) & (1u << cat))) break;
                         p2 += sb2; nch++;
                     }
@@ -1290,6 +1292,7 @@ static int analyze_impl(const jdict_t *d, const jdict_t *user,
                     while (p2 < key_n && m2 < k2) {
                         uint32_t sb2 = 0;
                         uint32_t cpx = key_codepoint(d, key, p2, &sb2);
+                        if (m2 > 0 && nakaguro && (cp0 == 0x30FB || cpx == 0x30FB)) break;
                         if (m2 > 0 && !(ci_type(char_raw(d, cpx)) & (1u << cat))) break;
                         p2 += sb2; m2++;
                     }
@@ -1488,6 +1491,7 @@ int jdict_unk_guess(const jdict_t *d, uint32_t entry,
         /* 表層そのものが読み。ひらがなはカタカナへ寄せる */
         for (const char *p = surface; *p; p += l) {
             uint32_t cp = next_cp(p, &l);
+            if (cp == 0x30FB) continue;      /* ・ は音にならない。読みに残すと後段が語ごと捨てる（DLS-717） */
             if (cp >= 0x3041 && cp <= 0x3096) cp += 0x60;
             if (ro + 4 >= sizeof read) return -2;
             ro += cp_to_utf8(cp, read + ro);
