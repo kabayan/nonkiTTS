@@ -545,8 +545,8 @@
       "sha256": "2d6c2f771021a39acdc89f248099d6313199496bcab33039c2f626cb44d5f968"
     },
     "esp32/firmware.json": {
-      "bytes": 27760,
-      "sha256": "8e220d3f000c7bcbb3d224d9c2537ed9e0a04c68f2d1ce0c28a1c7211e400903"
+      "bytes": 27748,
+      "sha256": "b307903c3e334956aac0b9a86ca7306137358b6ee335ca2950999c8b443e02eb"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
@@ -889,16 +889,16 @@
       "sha256": "7398dfe23b93298f53fc1954414139ba15c3da819641e3003eae863489887380"
     },
     "release.json": {
-      "bytes": 4850,
-      "sha256": "e6e75bca02eb5a53111f911bd748a7ac3ca47beb24e61d7363587379bbbea790"
+      "bytes": 4838,
+      "sha256": "b00c569c9c7b5aff33a5ae7c0b8de974a18ead3751cd2d378cdd75048425da82"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
       "sha256": "4f9172cd8f49ecd228a95318b6e5a777cf7d875b6bc96b4890681f4331218125"
     },
     "scripts/catalog.py": {
-      "bytes": 8610,
-      "sha256": "5cec0c4087846b7d8467cd625491421b8510f97cfe7caa2af18f030fde3b6b37"
+      "bytes": 8598,
+      "sha256": "ce8d5a936e8cc200078728e3d632b013fd6ce0bca365d39ea95e1344f35e4232"
     },
     "scripts/distribution.py": {
       "bytes": 4888,

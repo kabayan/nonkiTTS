@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = 'v5.1-20261230-02'
+VERSION = 'v5.1'
 JA_RUNS = {
     'man2': 'voice-v5-man2pf-r256-20261206', 'man3': 'voice-v5-man3pf-r256-20261206',
     'man4': 'voice-v5-man4-6c359668-20261214', 'man5': 'voice-v5-man5pf-r256-20261206',
