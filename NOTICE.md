@@ -47,6 +47,12 @@ nonkiTTS v5 — 帰属と注意（js/NOTICE.txt）
 
 6. ユーザー辞書（user.bin。man3 は user-man3.bin、female2 は user-female2.bin。日本語の声で使う）: 端末の誤読を直す語表と英単語の語表。本辞書とは別に引く。
    英単語の語の集合: CEFR-J Wordlist Version 1.5. 東京外国語大学 投野由紀夫研究室.（https://github.com/openlanguageprofiles/olp-en-cefrj。研究・商用とも無償、出典の明記が必要）
+   誤読を直す行の一部は、JSUT コーパス（basic5000）の読みのラベル jsut-label と端末の読みを比べ、違った語から作った（約 170 行）。
+   ほかの行の一部も、選ぶときと確かめるときに jsut-label を使った。コーパスの音声・ラベルのファイル・文の全文は、この辞書に含まない。
+     JSUT（東京大学 猿渡研究室。Ryosuke Sonobe, Shinnosuke Takamichi, Hiroshi Saruwatari）https://sites.google.com/site/shinnosuketakamichi/publication/jsut
+     jsut-label（Tomoki Koriyama, Shinnosuke Takamichi）https://github.com/sarulab-speech/jsut-label
+     basic5000 の文の条件（jsut-label の LICENCE.txt による）: Wikipedia 日本語版 CC BY-SA 3.0、TANAKA corpus CC BY 2.0、JSUT CC BY-SA 4.0
+   語を選ぶときに読みを試した文: Wikinews 日本語版、RealPersonaChat（https://github.com/nu-dialogue/real-persona-chat 、CC BY-SA 4.0）。文はこの辞書に含まない。
    読みの案: kanalizer（VOICEVOX、MIT。https://github.com/VOICEVOX/kanalizer）。見直して直した。
    型（アクセント）の強勢: The CMU Pronouncing Dictionary（Copyright (C) 1993-2015 Carnegie Mellon University、BSD 型。https://github.com/cmusphinx/cmudict）
    関西弁のユーザー辞書（user-kansai.bin）は MIT ではなく、辞書全体が CC BY-SA 3.0。出典・BSD 3-Clause の表示・商用利用時の注意は NOTICE-kansai.txt（js/ の中）。
