@@ -129,8 +129,8 @@
       "sha256": "7992d8450ac034ee4f5ffe780f0293d60e4555529bdc0b8b6c31a3a9866c06ff"
     },
     "user-kansai": {
-      "bytes": 507803,
-      "sha256": "a857b470494fe255b96a0b9647dfa7122d05a77541c23a06e5c9caeecabaea27"
+      "bytes": 507884,
+      "sha256": "2c612c0582e551ecac71ce7e65d210ede0f5885378a01e646a05776e6b8f1af5"
     }
   },
   "toolchains": {
