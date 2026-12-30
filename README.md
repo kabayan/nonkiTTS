@@ -49,7 +49,7 @@ WASM・モデル・辞書は対応する組合せを固定しています。別�
 
 ## ライセンスと帰属
 
-コード・配布する 17 声のモデルは MIT。標準語と関西弁のユーザー辞書は、どちらも全体が CC BY-SA 4.0 です。ただし、英単語の元にした CEFR-J Wordlist の語の集合には、元の条件（研究・商用とも無償、適切に引用すること）が適用されます。出典は [NOTICE.md](NOTICE.md) の 6 と [NOTICE-kansai.txt](js/NOTICE-kansai.txt) にあります。関西弁の元の資料は、商用利用の際に各ライセンスの確認が必要です。辞書、Open JTalk、音声素材等の条件は [NOTICE.md](NOTICE.md) と [js/ の各 NOTICE](js/NOTICE.txt) を確認してください。sanoTTS-jp（ayutaz）を参考に、nonkiTTS 用のモデル構成・辞書・再生処理を組み合わせています。
+コード・配布する 17 声のモデルは MIT。標準語と関西弁のユーザー辞書は、どちらも全体が CC BY-SA 4.0 です。ただし、英単語の元にした CEFR-J Wordlist の語の集合には、元の条件（研究・商用とも無償、適切に引用すること）が適用されます。出典は [NOTICE.md](NOTICE.md) の 6 と [NOTICE-kansai.txt](js/NOTICE-kansai.txt) にあります。辞書、Open JTalk、音声素材等の条件は [NOTICE.md](NOTICE.md) と [js/ の各 NOTICE](js/NOTICE.txt) を確認してください。sanoTTS-jp（ayutaz）を参考に、nonkiTTS 用のモデル構成・辞書・再生処理を組み合わせています。
 
 他人の声への無断のなりすましや、人を誤解させる・誤情報を広める目的で利用しないでください。詳しい条件は NOTICE に記載しています。
 

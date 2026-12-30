@@ -36,8 +36,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "reference": {
         "file": "../assets/ref-man2.wav",
@@ -77,8 +77,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "gain": 1.0,
       "f0sd": 0.0,
@@ -107,8 +107,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "gain": 1.0,
       "f0sd": 0.0,
@@ -137,8 +137,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "gain": 1.0,
       "f0sd": 0.0,
@@ -167,8 +167,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "gain": 1.0,
       "f0sd": 0.0,
@@ -197,8 +197,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "reference": {
         "file": "../assets/ref-female2.wav",
@@ -238,8 +238,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "gain": 1.0,
       "f0sd": 0.0,
@@ -268,8 +268,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "gain": 1.0,
       "f0sd": 0.0,
@@ -298,8 +298,8 @@
       },
       "userdictKansai": {
         "file": "../assets/user-kansai.bin",
-        "bytes": 523389,
-        "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+        "bytes": 489745,
+        "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
       },
       "gain": 1.0,
       "f0sd": 0.0,

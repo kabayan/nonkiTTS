@@ -1,17 +1,15 @@
 # 関西弁ユーザー辞書
 
-`assets/user-kansai.bin`（端末用の `assets/user-image-kansai.bin` も中身は同じ）は日本語の声で共用する関西弁のユーザー辞書です。標準語の語表と英単語の語表に、関西弁の元の辞書の表記と拍の高低から自動で作った表と、人が直した行を重ねて収録しています。辞書全体を CC BY-SA 4.0 で提供します（CEFR-J の語の集合を除く。「標準語の語表と英単語の語表の出典」の項）。
+`assets/user-kansai.bin`（端末用の `assets/user-image-kansai.bin` も中身は同じ）は日本語の声で共用する関西弁のユーザー辞書です。標準語の語表と英単語の語表に、下の Wikibooks のページの語と拍の高低から自動で作った表と、人が直した行を重ねて収録しています。辞書全体を CC BY-SA 4.0 で提供します（CEFR-J の語の集合を除く。「標準語の語表と英単語の語表の出典」の項）。
 https://creativecommons.org/licenses/by-sa/4.0/
 
-## 関西弁の元の辞書の出典
+## 関西弁の高低の出典
 
-関西弁の元の辞書は [nullponull/kansai-accent-dictionary](https://github.com/nullponull/kansai-accent-dictionary)（入力版 `c65ec8f30b56f6fa0ee808e98a96254ef0fcef39`）です。元の辞書には以下の資料が使われています。
+関西弁の高低の元の資料は、次のページだけです。
 
-- 近畿日本語アクセント辞典、尾水坂本氏。https://sites.google.com/view/omizansakamoto/documents/teishouzan
-- Wikibooks 京阪式アクセント（基礎）、Wikibooks の投稿者、CC BY-SA 3.0。https://ja.wikibooks.org/wiki/京阪式アクセント（基礎）
-- 甲種日本語アクセント辞典、せきゆう氏。https://sekiyu-oh.com/accent/
+- 京阪式アクセント（基礎）、Wikibooks の投稿者。https://ja.wikibooks.org/wiki/京阪式アクセント（基礎） （2026-01-12 の版 https://ja.wikibooks.org/w/index.php?oldid=290099 ）。CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 
-関西弁の元の辞書は研究・学習目的で作成されたものです。商用利用の際は各データソースのライセンスを確認してください。
+変更点: 単語一覧の語と高低を取り出し、高低が 2 つ以上ある語は最初のものを使い、「〜する」の語は「する」を除きました。漢字とかなの両方の表記の行にし、「た」「たら」の形の高低は付録の規則から作りました。人が聴いて決めた高低の行と、読みだけを直す行を加えています。
 
 ## 標準語の語表と英単語の語表の出典
 
@@ -32,39 +30,4 @@ https://creativecommons.org/licenses/by-sa/4.0/
 読みの案: kanalizer（VOICEVOX、MIT。https://github.com/VOICEVOX/kanalizer）。見直して直した。
 型（アクセント）の強勢: The CMU Pronouncing Dictionary（Copyright (C) 1993-2015 Carnegie Mellon University、BSD 型。https://github.com/cmusphinx/cmudict 。全文は NOTICE-english.txt）
 品詞・接続・型の値の一部: NAIST-JDIC の項目から写した。ライセンス全文は NOTICE-dictionary.txt。
-```
-
-## 元の辞書の BSD 3-Clause 表示
-
-```text
-BSD 3-Clause License
-
-Copyright (c) 2019-, PKSHA Technology Inc.
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its
-   contributors may be used to endorse or promote products derived from
-   this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
 ```

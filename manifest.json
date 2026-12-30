@@ -13,16 +13,16 @@
       "sha256": "d31a44801606c10cb35ecdbecd86194c49c989730867157f383ce713c3a2dd88"
     },
     "NOTICE.md": {
-      "bytes": 10692,
-      "sha256": "a9e36661d066cb80a4d3c54a4fc895d905945f22f79a39bdc63fb0f6ec4a10ee"
+      "bytes": 10706,
+      "sha256": "94e77258974880d437c8cc8f7845cdc12a7d50614cd9224a4f503bea1f56362d"
     },
     "README.en.md": {
-      "bytes": 5404,
-      "sha256": "bcbe519de597bcc89a375833381ab62d5fac85d33f61243b51ab3ccaf15f21bb"
+      "bytes": 5340,
+      "sha256": "183a1a1f44f2b6d73e82d7e4bc774a65cbe64d9390ca44ba0d8399313e1a4b0e"
     },
     "README.md": {
-      "bytes": 4677,
-      "sha256": "13297b18c6078d9a97f53a2174a715512232120af67c952a4d6ca3f46b5034a4"
+      "bytes": 4581,
+      "sha256": "99ca87134558bc475cb1936f1ba82dfc21445b97b786892ec0153cc14f4b0047"
     },
     "assets/dict.bin": {
       "bytes": 3013752,
@@ -133,8 +133,8 @@
       "sha256": "7b5b2388c3a577cf5bd9d153f48d0645ab236ddc908aa58518e5553fd5aeb5b6"
     },
     "assets/user-image-kansai.bin": {
-      "bytes": 523453,
-      "sha256": "3fa215f86192a4eee9f3d75e6e010620306872c4ede3fcbfc0f849247fbfea10"
+      "bytes": 489809,
+      "sha256": "0caba691edcabc77ec42e36ead981a579c2a4c9d0cccd7cc1a1d63644d283e2b"
     },
     "assets/user-image-man3.bin": {
       "bytes": 519703,
@@ -145,8 +145,8 @@
       "sha256": "f6a7ee35f9120803ade4cdb1a68d011fccb5922ac460c2bc9c5ecb252c813eba"
     },
     "assets/user-kansai.bin": {
-      "bytes": 523389,
-      "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
+      "bytes": 489745,
+      "sha256": "98cf1e0218d2bf27d9bfc6b4e06cf95115c8c09eb27a32aa798e361f829ffb7e"
     },
     "assets/user-man3.bin": {
       "bytes": 519639,
@@ -546,7 +546,7 @@
     },
     "esp32/firmware.json": {
       "bytes": 27758,
-      "sha256": "64a2efb2b50d03fc9bbd9a6a86f04d9b2126d998a026f87da14752e143125027"
+      "sha256": "05578e14cd18edc57577c8a79d417c2c0c3d15208c274fe1fc6a3623c001b5bd"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
@@ -789,16 +789,16 @@
       "sha256": "48fa1b447fc639da7d1b64d5f6eeba708cefc4711398cb5ebbdf1455bad74ce8"
     },
     "js/NOTICE-kansai.txt": {
-      "bytes": 5627,
-      "sha256": "c8138341404d5123062e7c8e751b586788b06235375bd010754c1976bf244118"
+      "bytes": 3977,
+      "sha256": "1d395f97c57350478ad9e8e5060a4882353f4080433574af747b5e17ce7db447"
     },
     "js/NOTICE-openjtalk.txt": {
       "bytes": 2808,
       "sha256": "14f380a0db8dce139fdcfb731d21e993a31a00b68907515d1c54a5f356241343"
     },
     "js/NOTICE.txt": {
-      "bytes": 9201,
-      "sha256": "a324eb1ad58f4ba43c6c2ffb7bedc2b8287db5427fbb50c2eb77be088916ab16"
+      "bytes": 9215,
+      "sha256": "9670f9eb3728adee66438f349c5e849c97da6c15e57c81504fc7d035562c23e1"
     },
     "js/README.md": {
       "bytes": 3756,
@@ -837,8 +837,8 @@
       "sha256": "d9341eab2fda6d61226c2b746dc71b353039d7b3a2cb50aca0bd247a732ffeee"
     },
     "js/index.html": {
-      "bytes": 25971,
-      "sha256": "6fbb97857ea8d029eff8df67153fe7111046cb2a4ccd0a48758cc5ea332ceae5"
+      "bytes": 26132,
+      "sha256": "b0b0290e543ae665a1d427a62e74d95889f0fa3751d8fc99ebbf3805038f1e90"
     },
     "js/main.js": {
       "bytes": 16769,
@@ -886,11 +886,11 @@
     },
     "js/voices.json": {
       "bytes": 16383,
-      "sha256": "e7c0dadc7470228d39bda17191233f9effc1417acd06dc451dae8cec98521739"
+      "sha256": "6878ce396e570d5789179ca2cd4148c37831fdc80957d9e7fde953a3c1cb6ba2"
     },
     "release.json": {
       "bytes": 4846,
-      "sha256": "d88b7a1f4f9ca903b93740b67ff71f8382cd59daba5b20755a8a9852cf352476"
+      "sha256": "ecbe430c453fabc3ad3f82c597811addcede913c902b97df3646b46517526a4a"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
