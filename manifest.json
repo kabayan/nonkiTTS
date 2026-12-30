@@ -13,8 +13,8 @@
       "sha256": "d31a44801606c10cb35ecdbecd86194c49c989730867157f383ce713c3a2dd88"
     },
     "NOTICE.md": {
-      "bytes": 8365,
-      "sha256": "1785d5aba9572647d3ec70e11b816595a559114425e7a537a83e5035427535c8"
+      "bytes": 8393,
+      "sha256": "aa55627149aeeb3010aaed4a71a9a2b9a777e1055a995b2c2139b5aa571122b7"
     },
     "README.en.md": {
       "bytes": 5134,
@@ -124,29 +124,37 @@
       "bytes": 649004,
       "sha256": "a56079e6e2bb5232085e4f0511205996fd2f3a630b5608bd1ce75a95c30854bf"
     },
-    "assets/user-image-kansai.bin": {
-      "bytes": 507933,
-      "sha256": "6e096337ed9437d22a17ac586f9e1694bbfb2d0261070c0075c849a0b792edf0"
+    "assets/user-female2.bin": {
+      "bytes": 519531,
+      "sha256": "7992d8450ac034ee4f5ffe780f0293d60e4555529bdc0b8b6c31a3a9866c06ff"
     },
-    "assets/user-image-man4.bin": {
-      "bytes": 437441,
-      "sha256": "bd9a329c2c01a50a1722357101a09cd93d3d017868b9877ad896217d5c5c0c27"
+    "assets/user-image-female2.bin": {
+      "bytes": 519595,
+      "sha256": "7b5b2388c3a577cf5bd9d153f48d0645ab236ddc908aa58518e5553fd5aeb5b6"
+    },
+    "assets/user-image-kansai.bin": {
+      "bytes": 523453,
+      "sha256": "3fa215f86192a4eee9f3d75e6e010620306872c4ede3fcbfc0f849247fbfea10"
+    },
+    "assets/user-image-man3.bin": {
+      "bytes": 519703,
+      "sha256": "bed2f91b799eaf3bacf1560d62c1102cf510733e2e6c72cec551909fcdf13500"
     },
     "assets/user-image.bin": {
-      "bytes": 437441,
-      "sha256": "8f8dd31405897161f9869a9e8757837765fff326970f3ff7b4e00742158d40e6"
+      "bytes": 519441,
+      "sha256": "f6a7ee35f9120803ade4cdb1a68d011fccb5922ac460c2bc9c5ecb252c813eba"
     },
     "assets/user-kansai.bin": {
-      "bytes": 507869,
-      "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
+      "bytes": 523389,
+      "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
     },
-    "assets/user-man4.bin": {
-      "bytes": 437377,
-      "sha256": "0113a543973141de1cb61fb8b6c16b27de98387b78a7f7e8437b4c9e8d0a4cc7"
+    "assets/user-man3.bin": {
+      "bytes": 519639,
+      "sha256": "c3c9954f62b17a65aca1848725f9e657cd73d2a1d9cccf8536ce8f34f9ee7e57"
     },
     "assets/user.bin": {
-      "bytes": 437377,
-      "sha256": "ba04d4144fc9230a5492bbad416c78447a965aa274c2055356a6b5fc5d45f1dc"
+      "bytes": 519377,
+      "sha256": "669d345cdf7443ef2d3b8f7900bb2ed077bfd7d8401b670a8a61ac194ef136fb"
     },
     "csrc/accent.c": {
       "bytes": 6924,
@@ -197,8 +205,8 @@
       "sha256": "ef6426b5947d5349cc8977b36766decf27b7dde5bc78a99f4731bf7fb1d0ffab"
     },
     "csrc/jdict.c": {
-      "bytes": 75862,
-      "sha256": "72985f81e661f44ca26a9668d6acff83b5eea06de0e2b4451d28ad4d93864a69"
+      "bytes": 78704,
+      "sha256": "b71b52b7c45a31c20232453e6c07515b4a3c49f48949903a18486f0685423733"
     },
     "csrc/jdict.h": {
       "bytes": 16557,
@@ -537,16 +545,16 @@
       "sha256": "2d6c2f771021a39acdc89f248099d6313199496bcab33039c2f626cb44d5f968"
     },
     "esp32/firmware.json": {
-      "bytes": 27750,
-      "sha256": "af12d52b06f75e34b459a68664cdb13bdbfbe65d720daf15fbd18bf6feb960cf"
+      "bytes": 27758,
+      "sha256": "64a2efb2b50d03fc9bbd9a6a86f04d9b2126d998a026f87da14752e143125027"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
       "sha256": "64adcc2d753044b4212e6003fc76dbcffedf2488c8dac114b2d07d8049da52d2"
     },
     "esp32/firmware/app/nonkitts_m5.bin": {
-      "bytes": 1212912,
-      "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
+      "bytes": 1219456,
+      "sha256": "0bd5692a4397bdd1145bc9e2a03206c72103b8b729dcdf13e8b0039176439638"
     },
     "esp32/firmware/app/partition-table.bin": {
       "bytes": 3072,
@@ -709,12 +717,12 @@
       "sha256": "2939ee00222c38bcf2df0fd56fa766ecb05905becda663ff51e3fd34d1b7b3a3"
     },
     "esp32/main/nonki_kanji.c": {
-      "bytes": 69353,
-      "sha256": "d540105cd5d3adf1fc446ee02a83d1f1f81fdfd41f4f89f2441606c6919634e1"
+      "bytes": 84367,
+      "sha256": "9c3c1dbb1e9f25689a97de3ec284faee315483163191a19bc950b3b18dba622d"
     },
     "esp32/main/nonki_kanji.h": {
-      "bytes": 18799,
-      "sha256": "b1f44fe03cccd4762c7bbb4cd8eaea3123e89599c3c62c7b60eeb758ceb8eb43"
+      "bytes": 18985,
+      "sha256": "6a29c17071277c30c7665aedf0ff00b49117a0d09a1637a9bd140b101fe0d642"
     },
     "esp32/main/nonki_model.c": {
       "bytes": 2324,
@@ -789,8 +797,8 @@
       "sha256": "14f380a0db8dce139fdcfb731d21e993a31a00b68907515d1c54a5f356241343"
     },
     "js/NOTICE.txt": {
-      "bytes": 6874,
-      "sha256": "561b35533439d47c7413d502ca488d6785221370ad372bfd476ade31efa6bb6d"
+      "bytes": 6902,
+      "sha256": "46c04795574cac4d29a9536cfd822e912027df7ffb2a65276045b0ed76bcf1d2"
     },
     "js/README.md": {
       "bytes": 3756,
@@ -845,8 +853,8 @@
       "sha256": "caeea1ebfefd7820aada77a2d51ac373771b84687b62b2fb0a33564001cf979f"
     },
     "js/nonki_web5.wasm": {
-      "bytes": 292050,
-      "sha256": "b93fe408f72c3d2dcb84c34a76bc723f79c53c044970493cfe70474379163857"
+      "bytes": 299837,
+      "sha256": "1bb45f22832309bae2b10d9a7788519820ab90d1f63500906edbe93b73f864bc"
     },
     "js/songs/donguri-korokoro.txt": {
       "bytes": 1336,
@@ -877,20 +885,20 @@
       "sha256": "458c82778904fdd6a1e47a677c31818a8beb2bfb10a8dd1969e4f79967af1630"
     },
     "js/voices.json": {
-      "bytes": 16375,
-      "sha256": "5d5c33e77f36d52d2e0c58c32665a7164bcc58fcde0797a276393be494e6251a"
+      "bytes": 16383,
+      "sha256": "e7c0dadc7470228d39bda17191233f9effc1417acd06dc451dae8cec98521739"
     },
     "release.json": {
-      "bytes": 4711,
-      "sha256": "1c3627802de6d02915de26b45c9af526fd49dda66bcc8a7cf5b04165503256de"
+      "bytes": 4846,
+      "sha256": "d88b7a1f4f9ca903b93740b67ff71f8382cd59daba5b20755a8a9852cf352476"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
       "sha256": "4f9172cd8f49ecd228a95318b6e5a777cf7d875b6bc96b4890681f4331218125"
     },
     "scripts/catalog.py": {
-      "bytes": 8512,
-      "sha256": "73bbc690b1e681a9c6024341b9d75bfca260e2690626da590e08318325cef32f"
+      "bytes": 8606,
+      "sha256": "4d990ae65670b3039ac440643d0eb4d73f14465beae76c47cd09692c5cea7160"
     },
     "scripts/distribution.py": {
       "bytes": 4888,

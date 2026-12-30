@@ -1,5 +1,5 @@
 {
-  "version": "v5-20261230-01",
+  "version": "v5-20261230-02",
   "engine": "nonkiTTS v5 / pf / decoder head 256",
   "voices": [
     {
@@ -117,16 +117,20 @@
   },
   "userDictionaries": {
     "user": {
-      "bytes": 437377,
-      "sha256": "ba04d4144fc9230a5492bbad416c78447a965aa274c2055356a6b5fc5d45f1dc"
+      "bytes": 519377,
+      "sha256": "669d345cdf7443ef2d3b8f7900bb2ed077bfd7d8401b670a8a61ac194ef136fb"
     },
-    "user-man4": {
-      "bytes": 437377,
-      "sha256": "0113a543973141de1cb61fb8b6c16b27de98387b78a7f7e8437b4c9e8d0a4cc7"
+    "user-man3": {
+      "bytes": 519639,
+      "sha256": "c3c9954f62b17a65aca1848725f9e657cd73d2a1d9cccf8536ce8f34f9ee7e57"
+    },
+    "user-female2": {
+      "bytes": 519531,
+      "sha256": "7992d8450ac034ee4f5ffe780f0293d60e4555529bdc0b8b6c31a3a9866c06ff"
     },
     "user-kansai": {
-      "bytes": 507869,
-      "sha256": "f0a292b9e64c3c5d8592f834335ce482072d7af63f8b67c17cca3ef7d30d0ad3"
+      "bytes": 523389,
+      "sha256": "10bd30995d47bcd3c05f455873f5b1d5462d1008caa74afdf656535effdf6722"
     }
   },
   "toolchains": {
@@ -149,9 +153,9 @@
       "userDictionary": "0x5f0000"
     }
   },
-  "wasmSha256": "b93fe408f72c3d2dcb84c34a76bc723f79c53c044970493cfe70474379163857",
+  "wasmSha256": "1bb45f22832309bae2b10d9a7788519820ab90d1f63500906edbe93b73f864bc",
   "firmware": {
-    "bytes": 1212912,
-    "sha256": "28fee2b208edbaeee2db3cbbaad1476594a2d8779c38a39d267a8e588dc4b5b2"
+    "bytes": 1219456,
+    "sha256": "0bd5692a4397bdd1145bc9e2a03206c72103b8b729dcdf13e8b0039176439638"
   }
 }

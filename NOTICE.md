@@ -45,7 +45,7 @@ nonkiTTS v5 — 帰属と注意（js/NOTICE.txt）
 
 5. Open JTalk（NJD / JPCommon 系）: 修正 BSD。全文は NOTICE-openjtalk.txt。
 
-6. ユーザー辞書（user.bin。man4 だけ user-man4.bin。日本語の声で使う）: 端末の誤読を直す語表と英単語の語表。本辞書とは別に引く。
+6. ユーザー辞書（user.bin。man3 は user-man3.bin、female2 は user-female2.bin。日本語の声で使う）: 端末の誤読を直す語表と英単語の語表。本辞書とは別に引く。
    英単語の語の集合: CEFR-J Wordlist Version 1.5. 東京外国語大学 投野由紀夫研究室.（https://github.com/openlanguageprofiles/olp-en-cefrj。研究・商用とも無償、出典の明記が必要）
    読みの案: kanalizer（VOICEVOX、MIT。https://github.com/VOICEVOX/kanalizer）。見直して直した。
    型（アクセント）の強勢: The CMU Pronouncing Dictionary（Copyright (C) 1993-2015 Carnegie Mellon University、BSD 型。https://github.com/cmusphinx/cmudict）

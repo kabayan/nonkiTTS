@@ -1118,7 +1118,7 @@ static int no_split_before_small_kana(const jdict_t *d, const uint8_t *key,
  * 入力の鍵は本辞書の文字表で符号化されている。v4 のユーザー辞書は自前の文字表を持つので、
  * 本辞書の鍵を start から 1 文字ずつ復号し、ユーザー辞書の表で符号化し直しながら LOUDS を降りる。
  * 当たりの長さは**本辞書の鍵のバイト数**で返す（格子の位置は本辞書の鍵の位置）。
- * fold が 1 なら、先頭の 1 文字が全角の大文字のとき小文字にして引く（Apple → apple）。 */
+ * fold が 1 なら、先頭の 1 文字が全角の大文字のとき小文字にして引く（Apple → apple）。2 なら全部の大文字を小文字にする。 */
 static int is_fw_upper(uint32_t cp) { return cp >= 0xFF21 && cp <= 0xFF3A; }
 static int is_fw_lower(uint32_t cp) { return cp >= 0xFF41 && cp <= 0xFF5A; }
 static int is_latin_letter(uint32_t cp) {
@@ -1133,7 +1133,7 @@ static int user_search(const jdict_t *d, const jdict_t *u, const uint8_t *key, s
         uint32_t sb = 0;
         uint32_t cp = key_codepoint(d, key, p, &sb);
         if (sb == 0 || p + sb > key_n) break;
-        if (fold && p == start && is_fw_upper(cp)) cp += 0x20;
+        if ((fold == 2 || (fold && p == start)) && is_fw_upper(cp)) cp += 0x20;
         char ch[8];
         size_t cl = cp_to_utf8(cp, ch);
         uint8_t code[4]; int nc;
@@ -1176,13 +1176,15 @@ static int analyze_impl(const jdict_t *d, const jdict_t *user,
     jdict_hit_t hits[64];
     /* v4 のユーザー辞書の語の境目（DLS-418）: 直前の文字が英字か。全位置を順に通るので、記号の頭で更新する */
     size_t sym_next = 0;
-    int lat_prev = 0, lat_cur = 0;
+    int lat_prev = 0, lat_cur = 0, caps_prev = 0, caps_cur = 0;     /* caps = 大文字か */
     for (size_t i = 0; i <= key_n; i++) {
         if (user && user->ucodec && i == sym_next && i < key_n) {
             uint32_t sb = 0;
             uint32_t cp = key_codepoint(d, key, i, &sb);
             lat_prev = lat_cur;
             lat_cur = is_latin_letter(cp);
+            caps_prev = caps_cur;
+            caps_cur = is_fw_upper(cp);
             sym_next = i + (sb ? sb : 1u);
         }
         /* この位置に到達できるか（BOS または既存ノードの終端） */
@@ -1212,11 +1214,17 @@ static int analyze_impl(const jdict_t *d, const jdict_t *user,
             } else {
                 /* v4: 1 回目はそのまま（ＡＩ の行）、先頭が全角の大文字なら 2 回目は先頭だけ小文字で
                  * （Apple → apple。APPLE・IT は当たらない）。先頭が小文字の英字の当たり（英単語の表の行）は、
-                 * 前と次の文字がどちらも英字でないときだけ使う（apples に apple を当てない） */
+                 * 前と次の文字がどちらも英字でないときだけ使う（apples に apple を当てない）。
+                 * 大文字で始まる行も、語の途中では使わない（DLS-726）: 大文字 3 字以上だけの行は前と次が大文字のとき
+                 * （CLAN・LAND に ＬＡＮ）、小文字の混じる行は前と次が英字のとき（Apple に Ａｐｐ）。
+                 * 先頭を小文字にした当たりは、同じ長さのそのままの当たりがあれば使わない（App の行が app の行に勝つ）。
+                 * 全部大文字の 4 字以上の語は、そのままの行が無いときだけ、語の全体を小文字にして引く
+                 * （LOVE → love。3 字以下は WHO・ACT のような略語と区別できないので引かない。DLS-726） */
                 uint32_t sb0 = 0;
                 uint32_t cp0 = key_codepoint(d, key, i, &sb0);
                 int n0 = user_search(d, user, key, key_n, i, 0, uhits, 64);
                 int n1 = is_fw_upper(cp0) ? user_search(d, user, key, key_n, i, 1, uhits + n0, 64 - n0) : 0;
+                int n0_kept = 0;                      /* そのままの当たりのうち使うものの数（uhits の頭に並ぶ） */
                 nhu = 0;
                 for (int h = 0; h < n0 + n1; h++) {
                     int lower_start = (h >= n0) || is_fw_lower(cp0) || (cp0 >= 'a' && cp0 <= 'z');
@@ -1226,7 +1234,37 @@ static int analyze_impl(const jdict_t *d, const jdict_t *user,
                         if (lat_prev) continue;
                         if (e < key_n && is_latin_letter(key_codepoint(d, key, e, &sbe))) continue;
                     }
+                    if (!lower_start && is_fw_upper(cp0)) {
+                        size_t e = i;
+                        uint32_t sbe = 0, c = 0;
+                        int letters = 0, small = 0;
+                        for (; e < i + uhits[h].len && is_latin_letter(c = key_codepoint(d, key, e, &sbe)); e += sbe) {
+                            letters++;
+                            small |= is_fw_lower(c);
+                        }
+                        if (e == i + uhits[h].len) {
+                            c = e < key_n ? key_codepoint(d, key, e, &sbe) : 0;
+                            if (small ? (lat_prev || is_latin_letter(c)) : (letters >= 3 && (caps_prev || is_fw_upper(c)))) continue;
+                        }
+                    }
+                    if (h >= n0) {
+                        int same = 0;
+                        for (int j = 0; j < n0_kept; j++) same |= uhits[j].len == uhits[h].len;
+                        if (same) continue;
+                    } else n0_kept = nhu + 1;
                     uhits[nhu++] = uhits[h];
+                }
+                if (is_fw_upper(cp0) && !lat_prev && nhu < 64) {
+                    size_t e = i;
+                    uint32_t sbe = 0, cpe = 0;
+                    int letters = 0, whole = 0;
+                    for (; e < key_n && is_fw_upper(cpe = key_codepoint(d, key, e, &sbe)); e += sbe) letters++;
+                    if (letters >= 4 && !(e < key_n && is_latin_letter(cpe))) {
+                        jdict_hit_t fh[64];
+                        for (int h = 0; h < nhu; h++) whole |= uhits[h].len == e - i;
+                        int nf = whole ? 0 : user_search(d, user, key, key_n, i, 2, fh, 64);
+                        for (int h = 0; h < nf; h++) if (fh[h].len == e - i) uhits[nhu++] = fh[h];
+                    }
                 }
             }
             for (int h = 0; h < nhu; h++) {

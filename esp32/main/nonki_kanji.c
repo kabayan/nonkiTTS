@@ -280,6 +280,67 @@ static void kj_kata_he(NJD *njd) {
 /* DLS-723: 「再・高・初・青」などの接頭詞は、辞書の規則 P2 が核を接頭詞の 1 拍目に固定する（サ＼イホーソー、ア＼オリンゴ）。
  * 教師は後ろの語の側で下がる（サイホ＼ーソー、アオリ＼ンゴ）ので、P2 を外して後ろの語の結合規則に任せる。
  * 全・当・某 は 1 拍目のままの方が近く、同・本・両・反 などは差が出ないので、2 回測って近くなった字だけを並べる。後ろが数・接尾・固有名詞のときは変えない。 */
+/* 数の後ろの単位の下がり目（DLS-727）。端末の辞書は キログラム を キロ + グラム に割り、間で句が切れて 1キログラム が イチ で下がる。
+ * 数の直後の語をつないだ字が表の単位なら 1 つの句にし、単位の acc 拍目で下げる（イチキログ↓ラム）。長い単位を先に当てる。
+ * 単位の後の パー + 単位 は別の句にする（ミリグ↓ラム パーデシリ↓ットル。辞書は パ + ーデシリットル にも割る）。
+ * 後ろに 毎秒・毎時 が続く単位（キロメートル毎時）と、表に無い単位（トン・秒・ポイントなど）は今の読みのまま。 */
+#define KJ_PER "PER"                           /* パー + 単位 の句の語の印（結合規則の欄。知らない規則なので下がり目を動かさない）。kj_kata_r4 がつなぎ直さない */
+static int kj_is_per(NJDNode *p) { return !strcmp(NJDNode_get_chain_rule(p), KJ_PER); }
+static int kj_is_rate(NJDNode *p) {            /* 毎秒・毎分・毎時（1 語か 毎 + 秒）。1kg毎に は違う */
+    static const char *const r[] = { "秒", "分", "時" };
+    if (!p || strncmp(NJDNode_get_string(p), "毎", 3)) return 0;
+    const char *t = NJDNode_get_string(p) + 3;
+    if (!*t) t = p->next ? NJDNode_get_string(p->next) : "";
+    for (size_t i = 0; i < sizeof r / sizeof *r; i++) if (!strncmp(t, r[i], 3)) return 1;
+    return 0;
+}
+static void kj_unit_accent(NJD *njd) {
+    static const struct { const char *s; int acc; } units[] = {
+        {"ミリアンペアアワー", 7}, {"キロワット時", 5}, {"メガワット時", 5}, {"ギガワット時", 5},
+        {"キログラム", 3}, {"ミリグラム", 3}, {"マイクログラム", 5}, {"デシリットル", 3}, {"キロリットル", 3}, {"シーシー", 3},
+        {"キロパスカル", 3}, {"メガパスカル", 3}, {"キロバイト", 3}, {"メガバイト", 3}, {"ギガバイト", 3}, {"テラバイト", 3}, {"ペタバイト", 3},
+        {"キロビット", 3}, {"メガビット", 3}, {"ギガビット", 3}, {"キロビーピーエス", 7}, {"メガビーピーエス", 7}, {"ギガビーピーエス", 7},
+        {"キロワット", 3}, {"メガワット", 3}, {"ギガワット", 3}, {"キロボルト", 3}, {"ミリボルト", 3}, {"ミリアンペア", 3}, {"マイクロアンペア", 5},
+        {"キロオーム", 3}, {"メガオーム", 3}, {"平方メートル", 5}, {"立方メートル", 5}, {"平方センチメートル", 8}, {"立方センチメートル", 8}, {"ミリ秒", 3},
+        {"グラム", 1}, {"リットル", 1}, {"ミリリットル", 3}, {"モル", 1},
+        /* 1 語か メートル（接尾）に割れる単位。文末では前から正しく、助詞が続くとき（35kmの）と パー の前後で要る */
+        {"メートル", 1}, {"キロメートル", 3}, {"センチメートル", 4}, {"ミリメートル", 3}, {"マイクロメートル", 5}, {"ナノメートル", 3}, {"ヘクタール", 3},
+        {"ミリバール", 3}, {"パスカル", 1}, {"ヘクトパスカル", 4}, {"ヘルツ", 1}, {"キロヘルツ", 3}, {"メガヘルツ", 3}, {"ギガヘルツ", 3}, {"テラヘルツ", 3},
+        {"ワット時", 3}, {"オーム", 1}, {"カロリー", 1}, {"キロカロリー", 3},
+    };
+    static const char per[] = "パー";
+    const NJDNode *unit = NULL;                /* 直前に当たった単位の終わり */
+    for (NJDNode *p = njd->head; p && p->next; p = p->next) {
+        NJDNode *q = p->next, *last = NULL;
+        const char *w = NJDNode_get_string(p);
+        const int after = p == unit;
+        if (!after && strcmp(NJDNode_get_pos_group1(p), "数") && strcmp(w, "数") && strcmp(w, "何")) continue;
+        size_t i = 0;
+        for (; i < sizeof units / sizeof *units && !last; i++) {
+            char key[64];
+            snprintf(key, sizeof key, "%s%s", after ? per : "", units[i].s);
+            const char *u = key;
+            for (NJDNode *r = q; r; r = r->next) {
+                const char *t = NJDNode_get_string(r);
+                const size_t n = strlen(t);
+                if (n == 0 || strncmp(u, t, n)) break;
+                u += n;
+                if (!*u) { last = r; break; }
+            }
+        }
+        if (!last || kj_is_rate(last->next)) continue;
+        NJDNode_set_chain_flag(q, !after);
+        NJDNode_set_chain_rule(q, after ? KJ_PER : "C1");
+        NJDNode_set_acc(q, units[i - 1].acc + (after ? 2 : 0));
+        for (NJDNode *r = q; r != last; r = r->next) {
+            NJDNode_set_chain_flag(r->next, 1);
+            NJDNode_set_chain_rule(r->next, after ? KJ_PER : "*");
+        }
+        unit = last;
+        while (p->next != last) p = p->next;   /* 次は last から見る */
+    }
+}
+
 static void kj_prefix_accent(NJD *njd) {
     static const char *const pre[] = { "初", "難", "再", "快", "代", "青", "単", "老", "好", "低", "悪", "定", "半", "実", "高", "中", "現", "旧" };
     static const char *const next[] = { "一般", "サ変接続", "形容動詞語幹" };
@@ -301,10 +362,14 @@ static void kj_kata_r4(NJD *njd) {
     NJDNode *p = njd->head;
     while (p) {
         if (!kj_is_kata(NJDNode_get_string(p)) || kj_is_he_particle(p)) { p = p->next; continue; }
+        if (kj_is_per(p)) {                    /* DLS-727: 句と下がり目は kj_unit_accent が決めた */
+            do p = p->next; while (p && kj_is_per(p));
+            continue;
+        }
         NJDNode *last = p;
         int n = 1, moras = NJDNode_get_mora_size(p);
         int filler = strcmp(NJDNode_get_pos(p), "フィラー") == 0, ni = kj_is_ni_word(p);
-        for (NJDNode *q = p->next; q && kj_is_kata(NJDNode_get_string(q)) && !kj_is_he_particle(q); q = q->next) {
+        for (NJDNode *q = p->next; q && kj_is_kata(NJDNode_get_string(q)) && !kj_is_he_particle(q) && !kj_is_per(q); q = q->next) {
             last = q;
             n++;
             moras += NJDNode_get_mora_size(q);
@@ -706,18 +771,25 @@ size_t nonki_kanji_strip_digit_commas(char *s) {
 enum { KS_END, KS_DIGIT, KS_DOT, KS_MINUS, KS_SLASH, KS_STAR, KS_PLUS, KS_EQ, KS_HASH, KS_LP, KS_RP,
        KS_SPACE, KS_CMP, KS_LATIN, KS_KATA, KS_WORD, KS_DEG, KS_STOP, KS_TILDE, KS_OTHER };
 
-/* p の 1 文字の種類。*len に文字のバイト数（終わりは 0）。長さの決め方は kj_dc_class と同じで、壊れた並びは 1 B ずつ進む */
-static int ks_kind(const unsigned char *p, size_t *len) {
+/* p の 1 文字の符号（全角の英数字・記号は半角にする。終わり・4 B の文字は 0）。*len に文字のバイト数（終わりは 0）。
+ * 長さの決め方は kj_dc_class と同じで、壊れた並びは 1 B ずつ進む */
+static uint32_t ks_code(const unsigned char *p, size_t *len) {
     (void)kj_dc_class(p, len);
     uint32_t c;
     switch (*len) {
-    case 0: return KS_END;
-    case 1: c = p[0]; break;
-    case 2: c = ((uint32_t)(p[0] & 0x1F) << 6) | (p[1] & 0x3F); break;
+    case 1: return p[0];
+    case 2: return ((uint32_t)(p[0] & 0x1F) << 6) | (p[1] & 0x3F);
     case 3: c = ((uint32_t)(p[0] & 0x0F) << 12) | ((uint32_t)(p[1] & 0x3F) << 6) | (p[2] & 0x3F); break;
-    default: return KS_OTHER;
+    default: return 0;
     }
-    if (c >= 0xFF01 && c <= 0xFF5E) c -= 0xFEE0;      /* 全角の英数字・記号 → 半角 */
+    return c >= 0xFF01 && c <= 0xFF5E ? c - 0xFEE0 : c;
+}
+
+/* p の 1 文字の種類。*len に文字のバイト数（終わりは 0） */
+static int ks_kind(const unsigned char *p, size_t *len) {
+    const uint32_t c = ks_code(p, len);
+    if (*len == 0) return KS_END;
+    if (*len > 3) return KS_OTHER;
     if (c >= '0' && c <= '9') return KS_DIGIT;
     if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) return KS_LATIN;
     switch (c) {
@@ -882,9 +954,11 @@ static const unsigned char *ks_integer(const unsigned char *p, uint32_t *v) {
     return n ? p : NULL;
 }
 
+static int ks_unit(const unsigned char *s, const unsigned char *p, const unsigned char *range, const char *part[5], const unsigned char **end);
+
 /* 式の外の数の頭 p が分数か。1 = 分母分の分子、2 = 24/365、0 = 替えない。*slash に / の頭、*den に分母の頭、*end に並びの終わり */
 static int ks_fraction(const unsigned char *s, const unsigned char *p, const unsigned char **slash,
-                       const unsigned char **den, const unsigned char **end) {
+                       const unsigned char **den, const unsigned char **end, int units, const unsigned char *range) {
     const unsigned char *b, *q;
     uint32_t x, y, u, v;
     size_t l, l2;
@@ -896,7 +970,11 @@ static int ks_fraction(const unsigned char *s, const unsigned char *p, const uns
     if (near == KS_DOT || far == KS_RP || ks_beside(near, far)) return 0;
     near = ks_kind(*end, &l);
     far = ks_kind(ks_spaces(*end), &l2);
+    const char *part[5];
+    const int unit = units && ks_unit(s, near == KS_SPACE ? *end + l : *end, range, part, &q);
+    if (unit && near == KS_LATIN) near = KS_OTHER;    /* 1/2kg は 2分の1キログラム */
     if ((near == KS_DOT && ks_kind(*end + l, &l2) == KS_DIGIT) || far == KS_EQ || ks_beside(near, far)) return 0;
+    if (unit) return x >= 1 && x < y;                 /* 単位が付けば日付ではない（1/16kg、2/4L） */
     if (x == 24 && y == 365) return 2;
     if (x < 1 || x >= y || (y >= 11 && y <= 31) || ks_weekday(*end)) return 0;
     for (u = y, v = x; v; ) { uint32_t r = u % v; u = v; v = r; }   /* 約分できるものは日付とみなす */
@@ -921,6 +999,121 @@ static int ks_short_number(const unsigned char *s, const unsigned char *p, size_
     return !(k == KS_DOT && ks_kind(q + l2, &l) == KS_DIGIT);
 }
 
+/* --- 数の後ろの単位（1kg → 1キログラム、100mb → 100ミリバール、25℃ → 25度。DLS-725）---
+ * 大文字と小文字を分ける（mb ミリバール / MB メガバイト / Mb メガビット）。μ は u、Ω は $ と書く。
+ * 入れない字: A・B・C・F・G・K・M（型番・階・5G と区別できない）、V・W（本辞書が ボルト・ワット と読む）。 */
+typedef struct { const char *u, *r; } ks_unit_t;
+static const ks_unit_t KS_UNITS[] = {
+    {"kg", "キログラム"}, {"Kg", "キログラム"}, {"KG", "キログラム"}, {"g", "グラム"}, {"mg", "ミリグラム"}, {"ug", "マイクログラム"}, {"t", "トン"},
+    {"m", "メートル"}, {"km", "キロメートル"}, {"Km", "キロメートル"}, {"KM", "キロメートル"}, {"cm", "センチメートル"}, {"mm", "ミリメートル"},
+    {"um", "マイクロメートル"}, {"nm", "ナノメートル"}, {"ha", "ヘクタール"},
+    {"L", "リットル"}, {"l", "リットル"}, {"ml", "ミリリットル"}, {"mL", "ミリリットル"}, {"dl", "デシリットル"}, {"dL", "デシリットル"},
+    {"kl", "キロリットル"}, {"kL", "キロリットル"}, {"cc", "シーシー"},
+    {"mb", "ミリバール"}, {"mbar", "ミリバール"}, {"Pa", "パスカル"}, {"hPa", "ヘクトパスカル"}, {"kPa", "キロパスカル"}, {"MPa", "メガパスカル"},
+    {"KB", "キロバイト"}, {"kB", "キロバイト"}, {"kb", "キロバイト"}, {"MB", "メガバイト"}, {"GB", "ギガバイト"}, {"gb", "ギガバイト"},
+    {"TB", "テラバイト"}, {"tb", "テラバイト"}, {"PB", "ペタバイト"}, {"Mb", "メガビット"}, {"Gb", "ギガビット"},
+    {"kbps", "キロビーピーエス"}, {"Kbps", "キロビーピーエス"}, {"Mbps", "メガビーピーエス"}, {"Gbps", "ギガビーピーエス"},
+    {"Hz", "ヘルツ"}, {"kHz", "キロヘルツ"}, {"KHz", "キロヘルツ"}, {"MHz", "メガヘルツ"}, {"GHz", "ギガヘルツ"}, {"THz", "テラヘルツ"},
+    {"kW", "キロワット"}, {"KW", "キロワット"}, {"MW", "メガワット"}, {"GW", "ギガワット"},
+    {"Wh", "ワット時"}, {"kWh", "キロワット時"}, {"MWh", "メガワット時"}, {"kV", "キロボルト"}, {"mV", "ミリボルト"},
+    {"mA", "ミリアンペア"}, {"uA", "マイクロアンペア"}, {"mAh", "ミリアンペアアワー"}, {"$", "オーム"}, {"k$", "キロオーム"}, {"M$", "メガオーム"},
+    {"dB", "デシベル"}, {"lx", "ルクス"}, {"cal", "カロリー"}, {"kcal", "キロカロリー"}, {"mol", "モル"}, {"px", "ピクセル"}, {"pt", "ポイント"},
+    {"ms", "ミリ秒"}, {"sec", "秒"}, {"min", "分"}, {"h", "時間"},
+};
+/* 1 字で単位になる字 */
+static const struct { uint16_t c; const char *pre, *r; } KS_SQUARE[] = {
+    {0x2103, "", "度"}, {0xB0, "", "度"}, {0x338F, "", "キログラム"}, {0x338E, "", "ミリグラム"}, {0x339C, "", "ミリメートル"},
+    {0x339D, "", "センチメートル"}, {0x339E, "", "キロメートル"}, {0x33A1, "平方", "メートル"}, {0x33A2, "平方", "キロメートル"},
+    {0x33A5, "立方", "メートル"}, {0x3396, "", "ミリリットル"}, {0x2113, "", "リットル"}, {0x33C4, "", "シーシー"},
+    {0x3314, "", "キロ"}, {0x3322, "", "センチ"}, {0x334D, "", "メートル"}, {0x3318, "", "グラム"}, {0x3327, "", "トン"},
+    {0x3351, "", "リットル"}, {0x3336, "", "ヘクタール"}, {0x332B, "", "パーセント"},
+};
+
+/* p から始まる単位 1 つ。part[0] に 平方・立方（無ければ ""）、part[1] に読み。返り値は単位の終わり（無ければ NULL）。
+ * *letters = 英字で書いた単位か */
+static const unsigned char *ks_unit_name(const unsigned char *p, const char *part[2], int *letters) {
+    char u[5];
+    size_t l, l2, n = 0;
+    uint32_t c = ks_code(p, &l);
+    part[0] = "";
+    *letters = 0;
+    for (size_t i = 0; i < sizeof KS_SQUARE / sizeof *KS_SQUARE; i++)
+        if (KS_SQUARE[i].c == c) {
+            part[0] = KS_SQUARE[i].pre;
+            part[1] = KS_SQUARE[i].r;
+            p += l;
+            if (c == 0xB0 && ks_code(p, &l) == 'C' && ks_kind(p + l, &l2) != KS_LATIN) p += l;   /* °C */
+            return p;
+        }
+    for (;; p += l) {
+        c = ks_code(p, &l);
+        if (c == 0xB5 || c == 0x3BC) c = 'u';                     /* µ μ */
+        else if (c == 0x3A9 || c == 0x2126) c = '$';              /* Ω */
+        else if (ks_kind(p, &l) != KS_LATIN) break;
+        if (n == 4) return NULL;
+        u[n++] = (char)c;
+    }
+    u[n] = '\0';
+    *letters = 1;
+    for (size_t i = 0; i < sizeof KS_UNITS / sizeof *KS_UNITS; i++) {
+        if (strcmp(u, KS_UNITS[i].u) != 0) continue;
+        part[1] = KS_UNITS[i].r;
+        c = ks_code(p, &l);
+        const int sq = c == '2' || c == 0xB2, cu = c == '3' || c == 0xB3;
+        if ((sq || cu) && u[n - 1] == 'm' && u[0] != 'u' && u[0] != 'n') {   /* m2・km²・cm3 */
+            part[0] = sq ? "平方" : "立方";
+            p += l;
+        }
+        return p;
+    }
+    return NULL;
+}
+
+/* p の前（空白 1 つまではさんでよい）が、単位の付く数か。型番の数（HH-60G、U-18）は違う。
+ * range = 直前に替えた単位の終わり（無ければ NULL）。そこにある - は範囲（10kg-20kg）で、型番の - ではない */
+static int ks_after_number(const unsigned char *s, const unsigned char *p, const unsigned char *range) {
+    static const char words[] = "十百千万億兆数何";
+    const unsigned char *b, *b2;
+    int k = ks_prev(s, p, &b);
+    if (k == KS_SPACE) k = ks_prev(s, b, &b);
+    if (k == KS_WORD) {
+        for (size_t i = 0; i + 3 < sizeof words; i += 3)
+            if (strncmp((const char *)b, words + i, 3) == 0) return 1;
+        return 0;
+    }
+    if (k != KS_DIGIT) return 0;
+    do k = ks_prev(s, b, &b2); while ((k == KS_DIGIT || k == KS_DOT) && (b = b2, 1));
+    return k != KS_LATIN && !(k == KS_MINUS && b2 != range && ks_prev(s, b2, &b) == KS_LATIN);
+}
+
+/* p が数の後ろの単位の頭か。返り値は part に入れた語の数（0 = 単位でない）、*end に単位の終わり。range は ks_after_number と同じ */
+static int ks_unit(const unsigned char *s, const unsigned char *p, const unsigned char *range, const char *part[5], const unsigned char **end) {
+    size_t l;
+    int letters, n = 2;
+    if (!ks_after_number(s, p, range)) return 0;
+    const unsigned char *q = ks_unit_name(p, part, &letters);
+    if (!q) return 0;
+    if (ks_kind(q, &l) == KS_SLASH) {                 /* km/h、mg/dL。/日・/人 は単位だけ替える */
+        static const ks_unit_t per[] = {{"h", "毎時"}, {"s", "毎秒"}, {"sec", "毎秒"}, {"min", "毎分"}};
+        const unsigned char *r = q + l, *e = r;
+        while (ks_kind(e, &l) == KS_LATIN) e += l;
+        for (size_t i = 0; i < sizeof per / sizeof *per && n == 2; i++) {
+            const unsigned char *a = r;
+            const char *u = per[i].u;
+            for (; *u && ks_code(a, &l) == (unsigned char)*u; u++) a += l;
+            if (!*u && a == e && e > r) { part[n++] = per[i].r; q = e; letters = 1; }
+        }
+        if (n == 2 && (e = ks_unit_name(r, part + 3, &letters)) != NULL) { part[2] = "パー"; n = 5; q = e; }
+        if (n == 2 && ks_kind(r, &l) == KS_LATIN) return 0;
+    }
+    const int k = ks_kind(q, &l);
+    const uint32_t c = ks_code(q, &l);
+    if (letters && (k == KS_LATIN || k == KS_DIGIT || c == 0xB2 || c == 0xB3)) return 0;    /* m/s² は替えない */
+    if (strcmp(part[1], "リットル") == 0 && (strncmp((const char *)q, "サイズ", 9) == 0 || strncmp((const char *)q, "判", 3) == 0)) return 0;   /* 服・写真の 3L・2L */
+    *end = q;
+    return n;
+}
+
 /* dst の *n から wl バイトを足す（NUL の分を残す）。入らなければ 0 */
 static int ks_put(char *dst, size_t cap, size_t *n, const void *w, size_t wl) {
     if (wl >= cap - *n) return 0;
@@ -929,8 +1122,10 @@ static int ks_put(char *dst, size_t cap, size_t *n, const void *w, size_t wl) {
     return 1;
 }
 
-size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src) {
+/* units = 0 なら数の後ろの単位を替えない */
+static size_t ks_read(char *dst, size_t cap, const char *src, int units) {
     const unsigned char *s = (const unsigned char *)src, *p = s, *run = s, *run_end = s, *b;
+    const unsigned char *range = NULL;                /* 直前に替えた単位の終わり */
     size_t l, l2, n = 0;
     int k, in_expr = 0, last = KS_END;                /* last = 空白を除いた 1 つ前の文字の種類 */
     if (cap == 0) return (size_t)-1;
@@ -940,7 +1135,7 @@ size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src) {
             if (k == KS_DIGIT || k == KS_LP || k == KS_MINUS) { run = p; in_expr = ks_expression(s, p, &run_end); }
         }
         const unsigned char *sl, *den, *end;
-        int fr = k == KS_DIGIT && !in_expr && ks_prev(s, p, &b) != KS_DIGIT ? ks_fraction(s, p, &sl, &den, &end) : 0;
+        int fr = k == KS_DIGIT && !in_expr && ks_prev(s, p, &b) != KS_DIGIT ? ks_fraction(s, p, &sl, &den, &end, units, range) : 0;
         if (fr) {                                     /* 1/2 → 2分の1、24/365 → 24時間365日 */
             const size_t nu = (size_t)(sl - p), de = (size_t)(end - den);
             const int ok = fr == 1
@@ -951,10 +1146,20 @@ size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src) {
             p = end; last = KS_DIGIT;
             continue;
         }
+        if (units && (k == KS_SPACE || k == KS_LATIN || k == KS_DEG || k == KS_OTHER)) {    /* 1kg → 1キログラム。数と単位の間の空白は落とす */
+            const char *part[5];
+            const int nu = ks_unit(s, k == KS_SPACE ? p + l : p, range, part, &end);
+            if (nu && k == KS_SPACE) { p += l; continue; }
+            if (nu) {
+                for (int i = 0; i < nu; i++) if (!ks_put(dst, cap, &n, part[i], strlen(part[i]))) return (size_t)-1;
+                p = range = end; last = KS_LATIN;
+                continue;
+            }
+        }
         const char *w = NULL;
         if (k == KS_MINUS) {
             if (in_expr && (last == KS_DIGIT || last == KS_RP)) w = "引く";
-            else if (in_expr ? (p > run || ks_before_ok(s, p, 0)) : ks_negative(s, p, l)) w = "マイナス";
+            else if (in_expr ? (p > run || ks_before_ok(s, p, 0)) : p != range && ks_negative(s, p, l)) w = "マイナス";
         } else if (k == KS_SLASH && in_expr) {
             w = "÷";
         } else if (k == KS_STAR && in_expr) {
@@ -974,6 +1179,8 @@ size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src) {
     dst[n] = '\0';
     return n;
 }
+
+size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src) { return ks_read(dst, cap, src, 1); }
 
 int nonki_kanji_analyze(const jdict_t *d, const jdict_t *user, const uint8_t *src, size_t src_n, const uint8_t *key, size_t key_n,
                         void *arena, size_t arena_n, jdict_token_t *out, int max_out) {
@@ -1025,6 +1232,8 @@ nonki_kanji_status nonki_kanji_to_ids_pfp(const jdict_t *d, const jdict_t *user,
      * ⚠️ text2mecab は制御文字（空白を除く）を捨て、未知の多バイト文字を stderr に警告して捨てる。 */
     const uint8_t *key_src = (const uint8_t *)text;
     size_t key_src_n = nbytes;
+    int nt, units = 1;
+again:
 #ifndef NONKI_KANJI_NO_TEXT2MECAB   /* ⚠️ **陽性対照専用**（text2mecab を外したビルド。DLS-347） */
     {
         char *in_copy = (char *)vit;
@@ -1040,8 +1249,11 @@ nonki_kanji_status nonki_kanji_to_ids_pfp(const jdict_t *d, const jdict_t *user,
          * ⚠️ 残りの領域を 替えた文 m+1 と text2mecab の出力 3m+1 で分ける（m < sym_cap = 残り/4 なので必ず収まる。
          *    vit_n >= 16 KiB のとき sym_cap は 3,840 B 以上）。入りきらない文は黙って切らずに「長すぎ」で返す。 */
         size_t sym_cap = (vit_n - nbytes - 1u) / 4u;
-        size_t sym_n = nonki_kanji_read_symbols(sym, sym_cap, in_copy);
-        if (sym_n == (size_t)-1) return NONKI_KANJI_ERR_TOO_LONG;
+        size_t sym_n = ks_read(sym, sym_cap, in_copy, units);
+        if (sym_n == (size_t)-1) {
+            if (units) { units = 0; goto again; }
+            return NONKI_KANJI_ERR_TOO_LONG;
+        }
         char *t2m_out = sym + sym_n + 1u;
         size_t t2m_cap = 3u * sym_n + 1u;
         if (text2mecab(t2m_out, t2m_cap, sym) != TEXT2MECAB_RESULT_SUCCESS)
@@ -1052,11 +1264,19 @@ nonki_kanji_status nonki_kanji_to_ids_pfp(const jdict_t *d, const jdict_t *user,
 #endif
     size_t key_n = KJ_KEY_MAX;
     if (jdict_encode_key(d, key_src, key_src_n,
-                      (uint8_t *)s_key, &key_n) != 0)
+                      (uint8_t *)s_key, &key_n) != 0) {
+#ifndef NONKI_KANJI_NO_TEXT2MECAB
+        if (units) { units = 0; goto again; }
+#endif
         return NONKI_KANJI_ERR_KEY;
+    }
 
-    int nt = nonki_kanji_analyze(d, user, key_src, key_src_n, (const uint8_t *)s_key, key_n, vit, vit_n,
+    nt = nonki_kanji_analyze(d, user, key_src, key_src_n, (const uint8_t *)s_key, key_n, vit, vit_n,
                         s_tok, KJ_MAX_TOK);
+#ifndef NONKI_KANJI_NO_TEXT2MECAB
+    /* 単位を語に替えると形態素が増える（km → キロ + メートル）。上限を超えた文だけは、替えずに解析し直す（読めない文を増やさない。DLS-725） */
+    if (units && (nt <= 0 || nt > NONKI_KANJI_MAX_INPUT_TOK)) { units = 0; goto again; }
+#endif
     if (nt <= 0) return NONKI_KANJI_ERR_ANALYZE;
     if (n_tokens) *n_tokens = nt;
     /* M-98: **ここで止める。** この行より下（mecab2njd 以降）が Open JTalk の
@@ -1137,7 +1357,10 @@ nonki_kanji_status nonki_kanji_to_ids_pfp(const jdict_t *d, const jdict_t *user,
         if (kj_last_latin(NJDNode_get_orig(p)) && kj_first_latin(NJDNode_get_orig(p->next)))
             NJDNode_set_chain_flag(p->next, 0);
 #ifndef NONKI_KANJI_TEST_NO_KATA_R4
-    if (opts & NONKI_KANJI_OPT_KATA_R4) kj_prefix_accent(&njd);
+    if (opts & NONKI_KANJI_OPT_KATA_R4) {
+        kj_unit_accent(&njd);
+        kj_prefix_accent(&njd);
+    }
 #endif
     njd_set_accent_type(&njd);
     njd_set_unvoiced_vowel(&njd);

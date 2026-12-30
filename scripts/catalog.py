@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = 'v5-20261230-01'
+VERSION = 'v5-20261230-02'
 JA_RUNS = {
     'man2': 'voice-v5-man2pf-r256-20261206', 'man3': 'voice-v5-man3pf-r256-20261206',
     'man4': 'voice-v5-man4-6c359668-20261214', 'man5': 'voice-v5-man5pf-r256-20261206',
@@ -17,6 +17,8 @@ EN_RUNS = {
     'man2': 'voice-v5-man2-en-20261208', 'man3': 'voice-v5-man3-en-20261208', 'man4': 'voice-v5-man4-en-20261215',
     'man5': 'voice-v5-man5-en-20261210', 'man6': 'voice-v5-man6-en-20261214', 'female2': 'female2-en-r256',
     'female3': 'voice-v5-female3-en-20261210', 'female4': 'voice-v5-female4-en-20261209'}
+# 声だけの直しを持つ声。ほかの声は共通の user.bin
+OWN_USERDICT = ('man3', 'female2')
 # The app, the voice, the dictionary and the user dictionary (partitions_atoms3r_kanji_ud512k.csv)
 BOOT, TABLE, APP, MODEL, DICT, USER = 0, 0x8000, 0x10000, 0x1d0000, 0x310000, 0x5f0000
 IRODORI_TEXT = 'ミリェノヴィッチが企画した、街のどこからでもワイファイを使えるサービスが始まる。'
@@ -103,7 +105,7 @@ def main():
             files = [(BOOT, 'esp32/firmware/app/bootloader.bin', 'ブートローダー'), (TABLE, 'esp32/firmware/app/partition-table.bin', '区画表'),
                      (APP, 'esp32/firmware/app/nonkitts_m5.bin', 'ファームウェア'), (MODEL, model, '声')]
             if lang == 'ja':
-                suffix = '-man4' if name == 'man4' else ''    # man4 だけ専用のユーザー辞書
+                suffix = f'-{name}' if name in OWN_USERDICT else ''
                 voice['userdict'] = record('js', f'assets/user{suffix}.bin')
                 voice['userdictKansai'] = record('js', 'assets/user-kansai.bin')
                 files += [(DICT, 'assets/dict.bin', '辞書'), (USER, f'assets/user-image{suffix}.bin', 'ユーザー辞書')]
@@ -126,7 +128,7 @@ def main():
         'version': VERSION, 'engine': 'nonkiTTS v5 / pf / decoder head 256',
         'voices': [{'id': v['id'], 'lang': v['lang'], 'run': v['run'], 'modelSha256': v['model']['sha256']} for v in voices],
         'dictionaries': {k: {'bytes': d['raw_bytes'], 'sha256': d['raw_sha256']} for k, d in dicts.items()},
-        'userDictionaries': {n: {k: record('js', f'assets/{n}.bin')[k] for k in ('bytes', 'sha256')} for n in ('user', 'user-man4', 'user-kansai')},
+        'userDictionaries': {n: {k: record('js', f'assets/{n}.bin')[k] for k in ('bytes', 'sha256')} for n in ('user', *(f'user-{v}' for v in OWN_USERDICT), 'user-kansai')},
         'toolchains': {'emscripten': '6.0.9', 'esp-idf': '5.5', 'm5unified': '0.2.25', 'm5gfx': '0.2.32'},
         'esp32': {'board': 'AtomS3R + Atomic Echo Base', 'flashBytes': 8388608, 'arenaBytes': 174080, 'volume': 60,
                   'bluetoothName': 'nonkitts-v5', 'bluetoothService': 'b7a60000-8e0d-4d87-a3b5-50ad1562c12f',

@@ -181,6 +181,7 @@ int nonki_kanji_analyze(const jdict_t *d, const jdict_t *user, const uint8_t *sr
  * dst に入らなければ (size_t)-1（1 B の記号が最大 12 B になる）。src と dst は重ねない。src は NUL 終端。
  * 式（数と演算子だけの並びに = + × ÷ * がある）の - → 引く、/ → ÷、* → ×。負の数の - → マイナス。1 つだけの = → イコール、# → シャープ。
  * 分数の 1/2 → 2分の1、24/365 → 24時間365日（分子 < 分母、約分できない、分母が 10 以下か 32 以上。DLS-687）。
+ * 数の後ろの単位 1kg → 1キログラム、100mb → 100ミリバール、100MB → 100メガバイト、60km/h → 60キロメートル毎時、25℃ → 25度（DLS-725）。
  * 電話番号・郵便番号・日付・範囲（090-1234-5678、100-0001、2026-12-18、12/18、3-4人、10時-12時）と USB-C はそのまま。
  * ホストの写し: src/nonkitts/symbol_reading.py（規則の全文と例もそこ。変えるときは両方）。 */
 size_t nonki_kanji_read_symbols(char *dst, size_t cap, const char *src);
