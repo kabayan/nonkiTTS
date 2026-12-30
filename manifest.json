@@ -133,8 +133,8 @@
       "sha256": "7b5b2388c3a577cf5bd9d153f48d0645ab236ddc908aa58518e5553fd5aeb5b6"
     },
     "assets/user-image-kansai.bin": {
-      "bytes": 507932,
-      "sha256": "c684dfa509411b77942ebaafe3e47b2fd04451b11606eb0e32c45845b3338655"
+      "bytes": 507920,
+      "sha256": "fe2c8888e73e831849594e9153fdec46476b59b32b150072307c7bfd16962db8"
     },
     "assets/user-image-man3.bin": {
       "bytes": 519703,
@@ -145,8 +145,8 @@
       "sha256": "f6a7ee35f9120803ade4cdb1a68d011fccb5922ac460c2bc9c5ecb252c813eba"
     },
     "assets/user-kansai.bin": {
-      "bytes": 507868,
-      "sha256": "17d4856b8f9eb2b057ecf3dea0b88aac407b1c426d6b71542440ecbec42277ce"
+      "bytes": 507856,
+      "sha256": "2f9fbb7ff5a8381ba0112876e12041a96b078eacfb1b71242cf40401a7b28ec1"
     },
     "assets/user-man3.bin": {
       "bytes": 519639,
@@ -546,7 +546,7 @@
     },
     "esp32/firmware.json": {
       "bytes": 27758,
-      "sha256": "fd96d182c861165184b5854b3732f2b7f361b7ab0482e3a2c00f65d97b2b6cf7"
+      "sha256": "588cdbe851ca4aac117dd5062b96d9c9b0b6d4e6aaa582b9403b50df0777cbee"
     },
     "esp32/firmware/app/bootloader.bin": {
       "bytes": 22368,
@@ -789,8 +789,8 @@
       "sha256": "48fa1b447fc639da7d1b64d5f6eeba708cefc4711398cb5ebbdf1455bad74ce8"
     },
     "js/NOTICE-kansai.txt": {
-      "bytes": 5041,
-      "sha256": "d367c1d79c2fb57d0a5c50ea17fc2960478bb1bd95408ee60eb49068cd8bec98"
+      "bytes": 5056,
+      "sha256": "c51af2ff70b27327cf5e658f3818e836ab8995a3dcbc3c88ddc954a0486006c1"
     },
     "js/NOTICE-openjtalk.txt": {
       "bytes": 2808,
@@ -886,11 +886,11 @@
     },
     "js/voices.json": {
       "bytes": 16383,
-      "sha256": "d8d1a4837181411343188a187e6fb57fcdb43d5f017d6a4763b84e8ddcc76f9b"
+      "sha256": "8a393ffd0b045cc53a38e634a5aa58b2af30630ca447171e082fe4feae90282c"
     },
     "release.json": {
       "bytes": 4846,
-      "sha256": "5839e43847ee7644a1d92c25369126692d2e4d8c52db93c9315917cd2f048959"
+      "sha256": "83aa6a7d9c1c84ebd9d7892dedad968cb30e949d85a2f43a9432edef37b07a4f"
     },
     "scripts/blob_to_header.py": {
       "bytes": 5694,
