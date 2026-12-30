@@ -1,6 +1,6 @@
 {
-  "version": "v5-20261230-02",
-  "engine": "nonkiTTS v5 / pf / decoder head 256",
+  "version": "v5.1-20261230-02",
+  "engine": "nonkiTTS v5.1 / pf / decoder head 256",
   "voices": [
     {
       "id": "man2",

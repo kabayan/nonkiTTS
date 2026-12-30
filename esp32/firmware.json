@@ -1,5 +1,5 @@
 {
-  "version": "v5-20261230-02",
+  "version": "v5.1-20261230-02",
   "chip": "ESP32-S3",
   "flashBytes": 8388608,
   "deviceName": "nonkitts-v5",
