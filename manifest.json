@@ -17,12 +17,12 @@
       "sha256": "b9d0fb5d9777378872ecbea55ed3d8fe868ada48d4741cb0900a0a28d0c2879f"
     },
     "README.en.md": {
-      "bytes": 5340,
-      "sha256": "183a1a1f44f2b6d73e82d7e4bc774a65cbe64d9390ca44ba0d8399313e1a4b0e"
+      "bytes": 5530,
+      "sha256": "e31f128def6a6225403d24c27021617bf1d1edf17c5b97aa2ca3fd7b42ac9d2c"
     },
     "README.md": {
-      "bytes": 4581,
-      "sha256": "99ca87134558bc475cb1936f1ba82dfc21445b97b786892ec0153cc14f4b0047"
+      "bytes": 4870,
+      "sha256": "0130c1e892d83da6e67d7360f3d646ac6618046a491540271afa7205b47da58d"
     },
     "assets/dict.bin": {
       "bytes": 3013752,
@@ -449,8 +449,8 @@
       "sha256": "034cfedb9ed869131b7aa1324fcf66c71c92bb032c10cfd6474a3112259533df"
     },
     "esp32/README.md": {
-      "bytes": 4930,
-      "sha256": "397076077df9c0317713360ae7ec5fa030ff0e88adeb56428cf2702b568d9f23"
+      "bytes": 5219,
+      "sha256": "3732ee57f19c50704303e40825bc6b097d5c8d839034e21bb3c91de479045679"
     },
     "esp32/bluetooth.js": {
       "bytes": 4481,
@@ -565,8 +565,8 @@
       "sha256": "e8299fbf140d62d2389ae6c21d68e1520d7bd5eb63893d46e4ae07abfa1064f5"
     },
     "esp32/index.html": {
-      "bytes": 4859,
-      "sha256": "1563357e4f165fda055ec80b4e3ec62984b0e3719944900a17eb84b48da751eb"
+      "bytes": 5216,
+      "sha256": "2acc41accc4b6056562d676bb3938661f38c2d9f8953be21ff54a154397f34d8"
     },
     "esp32/install-core.js": {
       "bytes": 2797,

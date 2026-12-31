@@ -74,6 +74,8 @@ For Kansai intonation, add `--dialect kansai` with a Japanese voice.
 
 **Flashing replaces the existing firmware, partition table, voice, and dictionaries.** Back up anything you need first.
 
+On the first start after flashing, the device may restart once by itself. It then starts normally, so just wait. If it keeps restarting or does not start, there may be a different problem.
+
 After startup:
 
 - Press BtnA to hear three sample sentences in turn, in the language of the voice.
