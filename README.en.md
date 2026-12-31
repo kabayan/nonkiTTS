@@ -74,7 +74,7 @@ For Kansai intonation, add `--dialect kansai` with a Japanese voice.
 
 **Flashing replaces the existing firmware, partition table, voice, and dictionaries.** Back up anything you need first.
 
-On the first start after flashing, the device may restart once by itself. It then starts normally, so just wait. If it keeps restarting or does not start, there may be a different problem.
+Up to v5.1, the device could restart once by itself during startup, for example on the first start after flashing. v5.1.1 fixes this. Devices flashed with v5.1 or earlier are not updated automatically, so please flash them again with v5.1.1. The fix has been confirmed on one AtomS3R. If a device with v5.1.1 keeps restarting or does not start, there may be a different problem.
 
 After startup:
 

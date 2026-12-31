@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nonkiTTS v5.1 — 文を読む・歌う 音声合成デモ</title>
+<title>nonkiTTS v5.1.1 — 文を読む・歌う 音声合成デモ</title>
 <script>
 /* 画面の言語。?lang= → 前回の選択 → ブラウザの言語の順に決める。描画の前に決めるのでここに置く */
 (function () {
@@ -80,13 +80,13 @@ html[lang="ja"] [data-l="en"], html[lang="en"] [data-l="ja"] { display:none; }
 <main>
 <div class="top"><p><a href="../">nonkiTTS</a> · <span data-l="ja"><a href="https://github.com/kabayan/nonkiTTS/blob/main/js/README.md">JS の導入手順</a> · <a href="../esp32/">ESP32 版</a></span><span data-l="en" lang="en"><a href="https://github.com/kabayan/nonkiTTS/blob/main/README.en.md">Setup guide</a> · <a href="../esp32/">ESP32 version (in Japanese)</a></span></p>
 <div class="langs" role="group" aria-label="表示言語 / Language"><button type="button" data-ui="ja" lang="ja">日本語</button><button type="button" data-ui="en" lang="en">English</button></div></div>
-<h1><img src="icon-192.png" alt="" width="40" height="40" style="vertical-align:middle;border-radius:8px;margin-right:.5rem"><span data-l="ja">nonkiTTS v5.1 — 文を読む・歌う 音声合成デモ</span><span data-l="en" lang="en">nonkiTTS v5.1 — text-to-speech and singing demo</span></h1>
+<h1><img src="icon-192.png" alt="" width="40" height="40" style="vertical-align:middle;border-radius:8px;margin-right:.5rem"><span data-l="ja">nonkiTTS v5.1.1 — 文を読む・歌う 音声合成デモ</span><span data-l="en" lang="en">nonkiTTS v5.1.1 — text-to-speech and singing demo</span></h1>
 <p class="note" data-l="ja"><strong>nonkiTTSのコードやモデルを利用、改造しても自らのWebページやESP32プロジェクトへの利用は、ライセンスに反しない限りにおいて私用、商用で自由に行なえます。</strong></p>
 <p class="note" data-l="en" lang="en"><strong>You may use and modify the nonkiTTS code and models in your own web pages and ESP32 projects, for personal or commercial purposes, as long as you follow the licenses.</strong></p>
-<p class="sub" data-l="ja">nonkiTTS v5.1 は、<a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a>（MIT）を参考に、声を作るパイプラインを大きく作り直した ESP32 向けの小型音声合成です。日本語 9 声と英語 8 声から選べます。
+<p class="sub" data-l="ja">nonkiTTS v5.1.1 は、<a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a>（MIT）を参考に、声を作るパイプラインを大きく作り直した ESP32 向けの小型音声合成です。日本語 9 声と英語 8 声から選べます。
 声は、公開コーパスの文を音声合成で読ませた音声から学習しています（<a href="./NOTICE.txt">声ごとの素材</a>）。
 形態素解析もアクセント推定も音声合成も、全部このページの中で動きます。入力した文はサーバーに送りません。</p>
-<p class="sub" data-l="en" lang="en">nonkiTTS v5.1 is a small text-to-speech engine for the ESP32. It is based on <a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a> (MIT), with a largely rebuilt pipeline for creating voices. Choose from 9 Japanese and 8 English voices.
+<p class="sub" data-l="en" lang="en">nonkiTTS v5.1.1 is a small text-to-speech engine for the ESP32. It is based on <a href="https://github.com/ayutaz/sanoTTS-jp" rel="noopener">sanoTTS-jp</a> (MIT), with a largely rebuilt pipeline for creating voices. Choose from 9 Japanese and 8 English voices.
 The voices were trained on synthesized readings of sentences from public corpora (<a href="./NOTICE.txt">sources for each voice</a>, in Japanese).
 Text analysis, accent prediction, and speech synthesis all run inside this page. The text you enter is not sent to a server.</p>
 

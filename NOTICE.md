@@ -1,6 +1,6 @@
-nonkiTTS v5.1 — 帰属と注意（js/NOTICE.txt）
+nonkiTTS v5.1.1 — 帰属と注意（js/NOTICE.txt）
 
-1. nonkiTTS v5.1 は sanoTTS-jp（https://github.com/ayutaz/sanoTTS-jp 、MIT、Copyright (c) 2026 ayutaz）を参考に、
+1. nonkiTTS v5.1.1 は sanoTTS-jp（https://github.com/ayutaz/sanoTTS-jp 、MIT、Copyright (c) 2026 ayutaz）を参考に、
    声を作るパイプラインを大きく作り直したもの。
    このデモの再生部分（nonki_web5.wasm / nonki_web5.mjs）には sanoTTS-jp のコード（csrc/ の C99 推論コア・G2P・辞書リーダ・
    アクセント規則、esp32/main/ の漢字経路と PCM の後処理）が含まれる。その中には Open JTalk 由来の部分がある（NOTICE-openjtalk.txt）。

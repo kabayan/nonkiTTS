@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = 'v5.1'
+VERSION = 'v5.1.1'
 JA_RUNS = {
     'man2': 'voice-v5-man2pf-r256-20261206', 'man3': 'voice-v5-man3pf-r256-20261206',
     'man4': 'voice-v5-man4-6c359668-20261214', 'man5': 'voice-v5-man5pf-r256-20261206',
@@ -125,7 +125,7 @@ def main():
     write('esp32/firmware.json', {'version': VERSION, 'chip': 'ESP32-S3', 'flashBytes': 8388608, 'deviceName': 'nonkitts-v5', 'voices': flash})
     app = record('esp32', 'esp32/firmware/app/nonkitts_m5.bin')
     write('release.json', {
-        'version': VERSION, 'engine': 'nonkiTTS v5.1 / pf / decoder head 256',
+        'version': VERSION, 'engine': 'nonkiTTS v5.1.1 / pf / decoder head 256',
         'voices': [{'id': v['id'], 'lang': v['lang'], 'run': v['run'], 'modelSha256': v['model']['sha256']} for v in voices],
         'dictionaries': {k: {'bytes': d['raw_bytes'], 'sha256': d['raw_sha256']} for k, d in dicts.items()},
         'userDictionaries': {n: {k: record('js', f'assets/{n}.bin')[k] for k in ('bytes', 'sha256')} for n in ('user', *(f'user-{v}' for v in OWN_USERDICT), 'user-kansai')},

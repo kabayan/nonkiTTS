@@ -13,7 +13,7 @@
 <section><h2>USB で端末に接続</h2><p>データ通信できる USB ケーブルで接続し、PC の Chrome / Edge から端末のシリアルポートを選びます。ほかのシリアルモニターは閉じてください。</p>
 <p id="support" role="alert" hidden></p><button id="connect">USB で接続</button><button id="disconnect" class="secondary" disabled>切断</button><p id="connection" role="status">未接続</p></section>
 <section><h2>書き込み</h2><p>現在のファームウェア・区画表・辞書を上書きします。書き込み前に確認画面を表示します。</p>
-<p id="first-boot"><strong>最初の起動について:</strong> 書き込み後の最初の起動では、1 回だけ自動で再起動することがあります。その後は通常どおり起動するので、そのままお待ちください。再起動を繰り返すときや起動しないときは、別の問題の可能性があります。</p>
+<p id="first-boot"><strong>起動の不具合の修正（v5.1.1）:</strong> v5.1 以前では、書き込み後の最初の起動などで、起動中に 1 回自動で再起動することがありました。v5.1.1 でこの不具合を直しました。v5.1 以前を書き込んだ端末は自動では直らないので、v5.1.1 を書き込み直してください。直ったことを確かめた端末は AtomS3R 1 台です。v5.1.1 でも再起動を繰り返すときや起動しないときは、別の問題の可能性があります。</p>
 <button id="write" disabled>書き込みへ進む</button><progress id="progress" max="100" value="0" hidden></progress><p id="status" role="status" aria-live="polite"></p><p id="error" role="alert" hidden></p>
 <details><summary>作業ログ</summary><pre id="log"></pre></details></section>
 <section><h2>Bluetooth で発話テスト・音量調整</h2><p>書き込み後に USB 接続を切断し、端末が起動してから <strong>nonkitts-v5</strong> を選んで接続します。Bluetooth は発話・音量の操作用です。</p>

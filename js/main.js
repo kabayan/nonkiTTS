@@ -1,4 +1,4 @@
-/* nonkiTTS v5.1 デモの UI 側。入力を wasm に渡して、返ってきた PCM を鳴らすだけ。
+/* nonkiTTS v5.1.1 デモの UI 側。入力を wasm に渡して、返ってきた PCM を鳴らすだけ。
  * 経路判定（かな / 辞書 / 拒否）も正規化も JS に書かない（決めるのは wasm の nonki_g2p_classify）。
  * 参照は全部相対パス（サイトは /<repo>/ の下に出る）。 */
 import { createEngine, loadCatalog } from './engine.js';
@@ -259,7 +259,7 @@ function showVoices(voices) {
 
 /* 画面の言語に依る表示を全部書き直す。静的な文は index.html の data-l を CSS が切り替える */
 function render() {
-  document.title = t('nonkiTTS v5.1 — 文を読む・歌う 音声合成デモ', 'nonkiTTS v5.1 — text-to-speech and singing demo');
+  document.title = t('nonkiTTS v5.1.1 — 文を読む・歌う 音声合成デモ', 'nonkiTTS v5.1.1 — text-to-speech and singing demo');
   for (const b of document.querySelectorAll('[data-ui]')) b.setAttribute('aria-pressed', String(b.dataset.ui === ui()));
   const c = state.catalog;
   if (!c) return;

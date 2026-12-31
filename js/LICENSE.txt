@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) 2026 ayutaz (sanoTTS-jp の C99 推論コアと漢字経路のコード)
-Copyright (c) 2026 kabayan (nonkiTTS v5.1 の再生用コード js/ と、声 man2・female2 の重み model-*.bin)
+Copyright (c) 2026 kabayan (nonkiTTS v5.1.1 の再生用コード js/ と、声 man2・female2 の重み model-*.bin)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
