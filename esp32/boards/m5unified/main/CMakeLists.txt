@@ -48,6 +48,7 @@ endif()
 idf_component_register(
     SRCS "${NONKI_MAIN}/main.c"
          "${NONKI_MAIN}/nonki_ble.c"
+         "${NONKI_MAIN}/nonki_flush.c"
          "${NONKI_MAIN}/nonki_console.c"
          "${NONKI_MAIN}/nonki_pcm.c"
          "${NONKI_MODEL_SRC}"
@@ -319,3 +320,5 @@ endforeach()
 if(DEFINED NONKI_F0_V1_K OR DEFINED NONKI_F0_V1_CENTER_HZ)
     message(STATUS "nonkiTTS: 声の高さの整形（V4）。声1 k=${NONKI_F0_V1_K} 中心 ${NONKI_F0_V1_CENTER_HZ} Hz / 声2 k=${NONKI_F0_V2_K}（@f0 で変更・NVS 保存）")
 endif()
+
+target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,-u,nonki_flush_keep")
